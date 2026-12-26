@@ -1,6 +1,6 @@
 // Service worker generato da scripts/build.mjs
 const VERSION = 'ppdf-4630f75f0147';
-const PRECACHE = ["/preventivopdf/app/","/preventivopdf/assets/app-AWPYOIYZ.js","/preventivopdf/assets/chunks/chunk-5ERHN3ES.js","/preventivopdf/assets/chunks/pdf-OSRBPAP5.js","/preventivopdf/assets/site-Y2OUK4X3.css","/preventivopdf/fonts/bricolage-wght.woff2","/preventivopdf/favicon.svg","/preventivopdf/icon-192.png","/preventivopdf/manifest.webmanifest"];
+const PRECACHE = ["/preventivopdf/app/","/preventivopdf/assets/app-AWPYOIYZ.js","/preventivopdf/assets/chunks/chunk-5ERHN3ES.js","/preventivopdf/assets/chunks/pdf-OSRBPAP5.js","/preventivopdf/assets/site-VBHQ3MNK.css","/preventivopdf/fonts/bricolage-wght.woff2","/preventivopdf/favicon.svg","/preventivopdf/icon-192.png","/preventivopdf/manifest.webmanifest"];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
 });

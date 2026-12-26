@@ -28,7 +28,7 @@ export function monta(el, params) {
   const barra = h('div', { class: 'mappa-strumenti' });
   const legenda = h('div', { class: 'mappa-legenda' });
   const dettaglio = h('div');
-  area.append(cyEl, barra, legenda);
+  area.append(barra, cyEl, legenda);
   const radice = h('div', { class: 'vista-mappa' }, area,
     h('aside', { class: 'mappa-lato' },
       h('section', { class: 'pannello' }, h('h2', null, 'Selezione'), dettaglio),
@@ -119,6 +119,9 @@ export function monta(el, params) {
     const posPrec = {};
     cy?.nodes().forEach((n) => { posPrec[n.id()] = { ...n.position() }; });
     cy?.destroy();
+    // prima barra e legenda: tolgono altezza al grafo, che si adatta allo spazio che resta
+    disegnaBarra();
+    disegnaLegenda();
     const pos = g.pos || (Object.keys(posPrec).length ? posPrec : null);
     const tuttePos = pos && g.nodi.every((n) => pos[n.id]);
     cy = window.cytoscape({
@@ -134,8 +137,6 @@ export function monta(el, params) {
     cy.on('tap', 'edge', (e) => { if (!e.target.hasClass('salto')) seleziona(e.target); });
     cy.on('tap', (e) => { if (e.target === cy) seleziona(null); });
     cy.on('dragfree', 'node', () => { if (modifica) salvaMappa({}); });
-    disegnaBarra();
-    disegnaLegenda();
     if (selezione) {
       const x = cy.getElementById(selezione);
       if (x.nonempty()) { x.select(); mostraDettaglio(x); } else seleziona(null);
