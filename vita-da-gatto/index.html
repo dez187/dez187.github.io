@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Vita da gatto</title>
+<meta name="description" content="Un simulatore di vita da gatto da giocare nel browser: tetti, fili, scatole di cartone e vasi da buttare giù.">
+<link rel="canonical" href="https://dez187.github.io/vita-da-gatto/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Vita da gatto">
+<meta property="og:description" content="Tetti, fili, scatole di cartone e vasi da buttare giù. Si gioca nel browser.">
+<meta property="og:url" content="https://dez187.github.io/vita-da-gatto/">
+<meta property="og:image" content="https://dez187.github.io/img/gatto.jpg">
+<meta name="theme-color" content="#c79a62">
+<link rel="icon" href="icona.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/saira-stencil.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="stile.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/","three/examples/jsm/":"./vendor/jsm/","postprocessing":"./vendor/pp-stub.js","n8ao":"./vendor/N8AO.js"}}</script>
+</head>
+<body class="carica">
+<canvas id="scena" aria-label="Scena di gioco"></canvas>
+
+<div id="attesa" role="status"><div class="pacco"><i></i><b>Vita da gatto</b><span id="attesa-t">Sto aprendo la scatola…</span></div></div>
+
+<main id="menu" hidden>
+  <div class="cartone" id="scheda">
+    <h1>Vita da gatto</h1>
+    <section aria-labelledby="h-corpo"><h2 id="h-corpo">Che gatto sei?</h2><div id="corpi" role="radiogroup" aria-labelledby="h-corpo"></div><div id="qualita"></div></section>
+    <section aria-labelledby="h-manto"><h2 id="h-manto">Mantello</h2><div id="manti" role="radiogroup" aria-labelledby="h-manto"></div><p id="manto-t" aria-live="polite"></p></section>
+    <label class="nome">Nome <input id="nome" maxlength="18" autocomplete="off" spellcheck="false"></label>
+    <button id="gioca" class="timbro">Esci dalla scatola</button>
+    <div id="conto"></div>
+    <nav><button class="testo" data-apri="comandi">Comandi</button><button class="testo" data-apri="opzioni">Impostazioni</button><a class="testo" href="../">Altri progetti di dez187</a></nav>
+  </div>
+</main>
+
+<div id="hud" hidden>
+  <div id="missione"><b></b><span></span></div>
+  <div id="destra"><span id="danni" title="Danni totali"></span><button id="b-diario" aria-label="Diario (J)">Diario</button><button id="b-pausa" aria-label="Pausa (Esc)">Pausa</button></div>
+  <div id="bisogni"></div>
+  <div id="invito" hidden><kbd>E</kbd><span></span></div>
+  <div id="equilibrio" hidden><i></i></div>
+  <div id="pensiero" hidden></div>
+  <div id="luogo"></div>
+  <div id="avvisi" aria-live="polite"></div>
+  <div id="incanto"></div>
+  <div id="tocco" hidden><div id="leva"><i></i></div><div id="tasti"><button data-k="zampa">Zampa</button><button data-k="salta" class="g">Salta</button><button data-k="usa">Usa</button><button data-k="acquatta">Giù</button><button data-k="corri">Corri</button><button data-k="miao">Miao</button><button data-k="dormi">Dormi</button></div></div>
+</div>
+
+<dialog id="foglio"><div class="cartone"><header><h2></h2><button class="chiudi" aria-label="Chiudi">Chiudi</button></header><div class="corpo"></div></div></dialog>
+<noscript>Per giocare serve JavaScript attivo.</noscript>
+<script type="module" src="src/gioco.js"></script>
+</body>
+</html>
