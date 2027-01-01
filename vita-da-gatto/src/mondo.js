@@ -289,10 +289,14 @@ function strada(b) {
 }
 const at0 = (b, x, y, z) => new Proxy(b, { get(t, k) { if (k === 'cyl' || k === 'geo') return (a, ...r) => { k === 'geo' ? t.geo(a, r[0] + x, r[1] + y, r[2] + z, ...r.slice(3)) : t.cyl(a + x, r[0] + y, r[1] + z, ...r.slice(2)); return at0(b, x, y, z); }; return t[k]; } });
 
+export const CUCCIA = { x: -22.2, z: 6.55, yaw: 1.2 };
 function piazza(b) {
   b.chunk = 'piazza';
   for (const [x, z] of [[-9.6, 6.6], [7.6, 10.4], [24.6, 6.4], [-24.6, 10.6], [-9.4, -6.4], [9.4, -6.4], [33, 15], [39, 3]]) b.at(x, 0, z, 0, () => A.lampione(b));
   b.at(-13.5, 0, 7.6, 1, () => A.auto(b, '#e9dfc6')); b.at(13.6, 0, 9.8, 3, () => A.auto(b, '#c8503c')); b.at(1.6, 0, 10.5, 1, () => A.vespa(b)); b.at(-8.8, 0, 11, 0, () => A.bidone(b)); b.at(-7.3, 0, 1, 1, () => A.bidone(b, '#a8763c')); b.at(-7.6, 0, 3, 0, () => A.cassetta(b)); b.at(-9.6, 0, -1.2, 1, () => A.cassetta(b)); b.at(-9.4, 0, 2.6, 0, () => A.scatola(b, 'vicolo-casa', .7, .55, .3)); b.at(9.9, 0, -3.5, 0, () => A.scatolaChiusa(b, .6, .5, .5));
+  // la cuccia di Otto, accanto alla trattoria
+  b.at(CUCCIA.x, .1, 5.52, 0, () => { b.box(0, 0, 0, .8, .62, .84, '#8fb0a8', { m: 'wood' }).box(0, .03, .424, .42, .46, .012, '#1d1512', { s: false }); const t = new THREE.CylinderGeometry(.46, .46, .84, 3); t.rotateX(-Q); b.geo(t, 0, .735, 0, '#8fb0a8', { m: 'wood', sy: .5 }).solid(0, .62, 0, .5, .2, .84); for (const s of [-1, 1]) b.geo(new THREE.BoxGeometry(.58, .035, 1), s * .22, .81, 0, '#a8422f', { m: 'wood', rz: -s * .71 }); b.decals.push({ text: 'OTTO', ...b.w(0, .6, .45), yaw: b.yaw(), w: .6, h: .11, fg: '#3a2418' }); });
+  b.box(CUCCIA.x, .1, CUCCIA.z, 1.15, .02, .8, '#a8563c', { m: 'fabric', s: false }); b.cyl(CUCCIA.x + .95, .1, 5.5, .12, .07, '#5c94b8', { rt: .14, m: 'gloss' }).cyl(CUCCIA.x + .95, .15, 5.5, .115, .025, '#8a5a34', { m: 'plaster' }); b.zone('ciotolacane', CUCCIA.x + .95, .1, 5.55, { r: .7, label: 'Assaggia la pappa di Otto' });
   // tavolini del bar
   for (const x of [2.6, 4.3]) { b.cyl(x, .1, 7, .22, .03, '#333').cyl(x, .1, 7, .025, .7, '#333').cyl(x, .8, 7, .36, .03, '#f2ece0', { m: 'gloss', seg: 24 }).solid(x, .8, 7, .6, .03, .6).solid(x, .1, 7, .08, .7, .08); b.at(x, .0, 7.7, 2, () => A.sedia(b, '#c8503c')); b.prop('tazza', x - .1, .84, 7).prop('bicchiere', x + .15, .84, 6.95); }
   // pescheria: cassette di pesce

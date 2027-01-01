@@ -45,6 +45,11 @@ export const COATS = {
   lattea:   { name: 'Via Lattea', p: 9, c: ['#1b1740', '#5b3aa0', '#2f8fc8'], eye: '#a8f0ff', need: { stat: 'tesori', n: 14 }, how: 'Trova tutti i 14 tesori' }
 };
 
+// il cane usa lo stesso scheletro e lo stesso passo, con proporzioni, muso, orecchie e coda sue. Va ingrandito: qui è alto come un gatto
+const CANE = { shape: { cane: 1, leg: 1.2, g: .9, chest: 1.14, belly: 0, neck: 1.28, head: 1.08, cheek: 0, tail: 1.5, wide: 1.0, fur: .5, kv: 1.75 } };
+const MANTO_CANE = { p: 10, c: ['#c98a4b', '#3b2a22', '#f4ecdf'], eye: '#6b3d1c' };
+const forma = b => (b === 'cane' ? CANE : BODIES[b]).shape;
+
 /* ---------- scheletro ---------- */
 function skeleton(s) {
   const L = .2 * s.leg, T = L + .036, w = s.wide, h = s.head;
@@ -53,8 +58,9 @@ function skeleton(s) {
     neck: [0, T + .03, .168], head: [0, T + .088, .238],
     earL: [.0285 * h, T + .088 + .037 * h, .231], earR: [-.0285 * h, T + .088 + .037 * h, .231]
   };
-  let y = T + .022, z = -.214;
-  for (let i = 0; i < 6; i++) { j['tail' + i] = [0, y, z]; y += .005; z -= .051; }
+  let y = T + .022, z = -.214; const pz = s.cane ? .037 : .051;
+  if (s.cane) { const H = j.head = [0, T + .104, .25]; j.neck = [0, T + .034, .164]; j.earL = [.034 * h, H[1] + .03 * h, H[2] - .012 * h]; j.earR = [-j.earL[0], j.earL[1], j.earL[2]]; y = T + .028; z = -.204; }
+  for (let i = 0; i < 6; i++) { j['tail' + i] = [0, y, z]; y += .005; z -= pz; }
   j.tailEnd = [0, y, z];
   for (const [k, m] of [['L', 1], ['R', -1]]) {
     j['sh' + k] = [.04 * w * m, L, .118]; j['el' + k] = [.043 * w * m, L * .54, .09]; j['pw' + k] = [.04 * w * m, .024, .112];
@@ -88,6 +94,15 @@ function prims(s, j) {
   add('neck', off(j.chest, 0, .014, .036), off(j.head, 0, -.014, -.02), .043 * s.neck, .035 * s.neck, .024, .92);
   // testa: cranio tondo, zigomi larghi, canna nasale, cuscinetti dei baffi, mento
   const H = j.head, q = (x, y, z) => [H[0] + x * h, H[1] + y * h, H[2] + z * h];
+  if (s.cane) { // cranio più stretto, stop, canna nasale lunga, labbra, orecchie che pendono
+    add('head', q(0, .010, -.016), q(0, .013, .008), .043 * h, .040 * h, .018, .96); add('head', q(0, .002, .03), q(0, -.006, .098), .0265 * h, .0165 * h, .018);
+    add('head', q(0, -.02, .0), q(0, -.021, .04), .024 * h, .015 * h, .014);
+    for (const m of [1, -1]) {
+      add('head', q(.019 * m, -.008, .004), q(.014 * m, -.009, .034), .027 * h, .019 * h, .014); add('head', q(.0085 * m, -.012, .052), q(.0075 * m, -.0145, .094), .0145 * h, .0115 * h, .008);
+      add('head', q(.016 * m, .0285, .024), q(.017 * m, .0285, .027), .0115 * h, .011 * h, .012); add('head', q(.0225 * m, .0135, .0505), q(.0235 * m, .0135, .0505), .0118 * h, .0118 * h, .008, 1, true);
+      const e = m > 0 ? 'earL' : 'earR'; add(e, q(.034 * m, .033, -.012), q(.05 * m, .012, -.008), .0165 * h, .019 * h, .007, .5); add(e, q(.05 * m, .012, -.008), q(.054 * m, -.03, .0), .0195 * h, .0145 * h, .006, .42);
+    }
+  } else {
   add('head', q(0, .012, -.014), q(0, .012, .006), .046 * h, .045 * h, .018, 1.03);
   for (const m of [1, -1]) add('head', q(.021 * m, -.008, .004), q(.019 * m, -.009, .020), (.030 + .006 * s.cheek) * h, (.025 + .004 * s.cheek) * h, .014);
   add('head', q(0, -.022, .010), q(0, -.025, .036), .025 * h, .016 * h, .014);
@@ -98,6 +113,7 @@ function prims(s, j) {
     add('head', q(.0235 * m, .0075, .0555), q(.0245 * m, .0075, .0555), .0125 * h, .0125 * h, .009, 1, true);
   }
   add('head', q(0, -.0275, .043), q(0, -.0275, .049), .0092 * h, .0084 * h, .007);
+  }
   const fr = .86 + .16 * g;
   for (const [k, m] of [['L', 1], ['R', -1]]) {
     // zampa davanti: spalla piatta, avambraccio sottile, piede con quattro dita
@@ -148,7 +164,7 @@ function field(P, x, y, z) {
 // griglia più fitta dove servono i dettagli: muso e piedi
 function assi(a, b, grosso, fini) { const o = []; let v = a; while (v < b) { o.push(v); v += fini.some(([p, q, c]) => v >= p && v < q) ? fini.find(([p, q]) => v >= p && v < q)[2] : grosso; } o.push(v); return Float32Array.from(o); }
 // punto della superficie davanti a (x, y), cercato da lontano verso il muso
-function davanti(P, H, x, y) { let z = H[2] + .14; for (let i = 0; i < 60; i++) { const d = field(P, H[0] + x, H[1] + y, z); if (d < .0004) break; z -= Math.max(.0004, d * .8); } return z - H[2]; }
+function davanti(P, H, x, y, l = .14) { let z = H[2] + l; for (let i = 0; i < 60; i++) { const d = field(P, H[0] + x, H[1] + y, z); if (d < .0004) break; z -= Math.max(.0004, d * .8); } return z - H[2]; }
 function normale(P, x, y, z) { const e = .003; return new THREE.Vector3(field(P, x + e, y, z) - field(P, x - e, y, z), field(P, x, y + e, z) - field(P, x, y - e, z), field(P, x, y, z + e) - field(P, x, y, z - e)).normalize(); }
 // padiglione: coppa a punta, due facce (dietro pelo, dentro pelle rosa)
 function orecchio(j, h, m, out) {
@@ -168,8 +184,8 @@ function orecchio(j, h, m, out) {
 const geoCache = {};
 function buildGeometry(body) {
   if (geoCache[body]) return geoCache[body];
-  const s = BODIES[body].shape, j = skeleton(s), P = prims(s, j), C = .0078, H = j.head;
-  const X = assi(-.15, .15, C, [[-.068, .068, .0046]]), Y = assi(-.012, s.leg * .2 + .2, C, [[-.012, .03, .0052], [H[1] - .045, H[1] + .03, .0046]]), Z = assi(-.60, .34, C, [[H[2] + .01, .34, .0042]]);
+  const s = forma(body), D = s.cane, j = skeleton(s), P = prims(s, j), C = .0078, H = j.head;
+  const X = assi(-.15, .15, C, [D ? [-.078, .078, .0046] : [-.068, .068, .0046]]), Y = assi(-.012, s.leg * .2 + (D ? .23 : .2), C, [[-.012, .03, .0052], [H[1] - (D ? .055 : .045), H[1] + (D ? .05 : .03), .0046]]), Z = assi(D ? -.48 : -.60, D ? .41 : .34, C, [[H[2] + (D ? -.03 : .01), D ? .41 : .34, .0042]]);
   const nx = X.length, ny = Y.length, nz = Z.length, F = new Float32Array(nx * ny * nz).fill(1), id = (i, k, l) => i + nx * (k + ny * l);
   const B = 5, lim = C * B * .9 + K, vicini = new Map(), liste = [];
   for (let l = 0; l < nz; l += B) for (let k = 0; k < ny; k += B) for (let i = 0; i < nx; i += B) {
@@ -203,7 +219,7 @@ function buildGeometry(body) {
     if (o !== F[id(i, k + 1, l)] < 0) quad(map[id(i - 1, k, l - 1)], map[id(i - 1, k, l)], map[id(i, k, l)], map[id(i, k, l - 1)], o);
     if (o !== F[id(i, k, l + 1)] < 0) quad(map[id(i - 1, k - 1, l)], map[id(i, k - 1, l)], map[id(i, k, l)], map[id(i - 1, k, l)], o);
   }
-  const N0 = pos.length / 3, ore = { pos, idx: [], inn: new Array(N0).fill(0), bone: [] }; orecchio(j, s.head, 1, ore); orecchio(j, s.head, -1, ore);
+  const N0 = pos.length / 3, ore = { pos, idx: [], inn: new Array(N0).fill(0), bone: [] }; if (!D) { orecchio(j, s.head, 1, ore); orecchio(j, s.head, -1, ore); }
   const N = pos.length / 3, nor = new Float32Array(N * 3), si = new Uint16Array(N * 4), sw = new Float32Array(N * 4), e = .003;
   for (let t = 0; t < ore.idx.length; t += 3) { const [a, b, c] = [ore.idx[t], ore.idx[t + 1], ore.idx[t + 2]].map(i => i * 3), ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], wx = pos[c] - pos[a], wy = pos[c + 1] - pos[a + 1], wz = pos[c + 2] - pos[a + 2]; for (const i of [a, b, c]) { nor[i] += uy * wz - uz * wy; nor[i + 1] += uz * wx - ux * wz; nor[i + 2] += ux * wy - uy * wx; } }
   for (let i = N0; i < N; i++) { const q = 1 / (Math.hypot(nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]) || 1); nor[i * 3] *= q; nor[i * 3 + 1] *= q; nor[i * 3 + 2] *= q; si[i * 4] = ore.bone[i - N0]; sw[i * 4] = 1; }
@@ -228,8 +244,8 @@ function buildGeometry(body) {
   g.setIndex(idx);
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .2, 0), 1);
   // posti di occhi e naso, misurati sulla superficie vera
-  const h = s.head, posto = (x, y) => { const z = davanti(P, H, x, y); return { p: new THREE.Vector3(x, y, z), n: normale(P, H[0] + x, H[1] + y, H[2] + z) }; };
-  return geoCache[body] = { g, j, s, viso: { occhio: posto(.0225 * h, .0075 * h), naso: posto(0, -.0055 * h), baffi: posto(.0125 * h, -.0155 * h) } };
+  const h = s.head, posto = (x, y) => { const z = davanti(P, H, x, y, D ? .18 : .14); return { p: new THREE.Vector3(x, y, z), n: normale(P, H[0] + x, H[1] + y, H[2] + z) }; };
+  return geoCache[body] = { g, j, s, viso: { occhio: D ? posto(.0215 * h, .0135 * h) : posto(.0225 * h, .0075 * h), naso: posto(0, D ? -.001 * h : -.0055 * h), baffi: posto(.0125 * h, -.0155 * h) } };
 }
 
 /* ---------- mantello ---------- */
@@ -277,9 +293,16 @@ vec3 coat(vec3 p){
   for(int i=0;i<4;i++){ float a=fb(p*17.+float(i)*13.7); c=mix(c,cs[i],smoothstep(.585,.6,a)); } }
  else if(uPat==8){ c=uC1*(.9+.2*n); c*=.93+.07*sin(p.z*900.); float t=smoothstep(.019,.017,abs(p.x))*step(uTorso,p.y); c=mix(c,uC3,t*.85);
   float q=step(.5,fract(p.z*9.))*step(abs(p.y-uTorso+.01),.012)*step(abs(p.z),.11); c=mix(c,uC2*.5,q*.8); c=mix(c,uC2,(1.-smoothstep(.03,.05,p.y))*.5); }
+ else if(uPat==10){ float up=smoothstep(uTorso-.035,uTorso+.012,p.y+n*.035)*(1.-smoothstep(uHead.z-.10,uHead.z-.06,p.z)); c=mix(uC1*(.86+.28*n),uC2,up*.94);
+  float w=1.-smoothstep(.055,.08,p.y+n*.025); w=max(w,belly*.85*(1.-smoothstep(.03,.05,abs(p.x))));
+  w=max(w,smoothstep(0.,.02,p.z-.1-(p.y-uTorso)*.35+n*.02)*step(p.y,uHead.y-.03)*(1.-smoothstep(.03,.045,abs(p.x)+n*.012)));
+  w*=max(1.-smoothstep(0.,.02,p.y-uTorso-(p.z-.13)*.85),1.-smoothstep(.055,.085,p.y));
+  if(tail){ c=mix(uC2,uC1,smoothstep(uTorso+.03,uTorso,p.y)*.4); w=1.-smoothstep(-.385,-.365,p.z+n*.02); }
+  if(isHead){ float ax=abs(hh.x); c=mix(c,uC2*1.35,smoothstep(.038,.045,ax)*.8*smoothstep(-.042,-.034,hh.z)); w=smoothstep(.05,.066,hh.z+n*.008)*(1.-smoothstep(.03,.036,ax)); w=max(w,(1.-smoothstep(.0045,.0085,ax+n*.004))*smoothstep(.0,.02,hh.z)); w=max(w,(1.-smoothstep(-.022,-.012,hh.y+n*.006))*(1.-smoothstep(.03,.038,ax))*smoothstep(-.02,.0,hh.z)); }
+  c=mix(c,uC3,clamp(w,0.,1.)); }
  else { float a=fb(p*9.+uT*.05); c=mix(uC1,uC2,smoothstep(.35,.65,a)); c=mix(c,uC3,smoothstep(.55,.8,fb(p*12.-uT*.04))); }
  vec3 ey=vec3(abs(h.x),h.yz)-uEye; float de=length(ey*vec3(.86,1.15,.7))/uHS; if(h.z>0.&&(uPat==1||uPat==5)) c=mix(c,mix(uC3,c,.35),(1.-smoothstep(.0155,.0215,de))*.55); c=mix(c,c*.16,1.-smoothstep(.0125,.0155,de)); 
- if(hh.z>.04){ float ax=abs(hh.x), b=smoothstep(.0011,.0004,ax)*step(-.0185,hh.y)*step(hh.y,-.0095); b=max(b,smoothstep(.0013,.0005,abs(hh.y+.0185+ax*.55-ax*ax*34.))*step(ax,.014)); c=mix(c,vec3(.16,.07,.06),b*.85); }
+ if(hh.z>.04&&uPat!=10){ float ax=abs(hh.x), b=smoothstep(.0011,.0004,ax)*step(-.0185,hh.y)*step(hh.y,-.0095); b=max(b,smoothstep(.0013,.0005,abs(hh.y+.0185+ax*.55-ax*ax*34.))*step(ax,.014)); c=mix(c,vec3(.16,.07,.06),b*.85); }
  c=mix(c,mix(vec3(.80,.50,.44),uPat==4?uC2:uC1,uPat==4?.75:.28),vInn);
  return c; }
 `;
@@ -370,7 +393,7 @@ export class Cat {
     const head = this.b.head, sph = new THREE.SphereGeometry(1, 20, 14), pelo = this.u.uLen.value * .17;
     const blk = new THREE.MeshStandardMaterial({ color: '#07050a', roughness: .18 }), wht = new THREE.MeshBasicMaterial({ color: '#ffffff' });
     this.eyeMat.map = this.eyeMat.emissiveMap = iride();
-    this.eyes = []; const avanti = new THREE.Vector3(0, 0, 1);
+    const D = this.s.cane; this.eyes = []; const avanti = new THREE.Vector3(0, 0, 1);
     for (const m of [1, -1]) {
       const o = viso.occhio, e = new THREE.Group(), n = new THREE.Vector3(o.n.x * m, o.n.y, o.n.z).lerp(new THREE.Vector3(.34 * m, .02, .94), .75).normalize();
       e.position.set(o.p.x * m, o.p.y, o.p.z).addScaledVector(n, pelo + .0012); e.quaternion.setFromUnitVectors(avanti, n);
@@ -378,11 +401,16 @@ export class Cat {
       const rim = new THREE.Mesh(mandorla(.0139 * h, .0102 * h, .017 * h), blk), ball = new THREE.Mesh(mandorla(.0123 * h, .0087 * h, .0165 * h), this.eyeMat); ball.position.z = .0009;
       const pup = new THREE.Mesh(mandorla(.0062 * h, .0078 * h, .0165 * h, true), blk); pup.position.z = .0014; pup.rotation.z = -.25 * m;
       const gl = new THREE.Mesh(sph, wht); gl.scale.set(.0015, .0015, .0006); gl.position.set(-.0032 * h, .0042 * h, .0013);
-      t.add(rim, ball, pup, gl); head.add(e); this.eyes.push({ e: t, pup });
+      t.add(rim, ball, pup, gl); if (D) { e.scale.setScalar(.86); t.rotation.z = .1 * m; } head.add(e); this.eyes.push({ e: t, pup });
     }
     this.noseMat = this.noseMat || new THREE.MeshStandardMaterial({ color: '#c97f78', roughness: .45 });
     const ng = new THREE.SphereGeometry(1, 18, 12), np = ng.attributes.position; for (let i = 0; i < np.count; i++) { const y = np.getY(i); np.setX(i, np.getX(i) * (y > 0 ? 1 : 1 + y * .72)); } ng.computeVertexNormals();
     const nose = new THREE.Mesh(ng, this.noseMat); nose.scale.set(.0054 * h, .0038 * h, .0032 * h); nose.position.copy(viso.naso.p); nose.position.z += pelo * .6; nose.rotation.x = -.25; head.add(nose);
+    if (D) { // tartufo nero e mandibola che si apre, con la lingua
+      this.noseMat.color.set('#1b1516'); this.noseMat.roughness = .3; nose.scale.set(.0108 * h, .0082 * h, .0078 * h); nose.position.z -= .003; nose.rotation.x = -.1;
+      const J = this.mascella = new THREE.Group(), q = (sx, sy, sz, y, z, c, r) => { const k = new THREE.Mesh(sph, new THREE.MeshStandardMaterial({ color: c, roughness: r })); k.scale.set(sx * h, sy * h, sz * h); k.position.set(0, y * h, z * h); k.castShadow = true; J.add(k); return k; };
+      J.position.set(0, -.017 * h, .03 * h); q(.0125, .0068, .034, -.0085, .03, '#e4d8c6', .9); q(.0105, .004, .031, -.0045, .031, '#4a1f22', .5); this.lingua = q(.0085, .0022, .024, -.0012, .038, '#e07f86', .35); this.apre = this.apr = 0; head.add(J); return;
+    }
     // baffi curvi, che partono dai cuscinetti, e qualche vibrissa sopra gli occhi
     const pts = [], B = viso.baffi.p, curva = (a, b, c) => { for (let i = 0; i < 6; i++) for (const t of [i / 6, (i + 1) / 6]) { const u = 1 - t; for (let q = 0; q < 3; q++) pts.push(u * u * a[q] + 2 * u * t * b[q] + t * t * c[q]); } };
     for (const m of [1, -1]) {
@@ -394,7 +422,7 @@ export class Cat {
   }
 
   setCoat(id) {
-    const c = COATS[id]; this.coat = id;
+    const c = id === 'cane' ? MANTO_CANE : COATS[id]; this.coat = id;
     this.u.uPat.value = c.p; this.u.uC1.value.set(c.c[0]); this.u.uC2.value.set(c.c[1]); this.u.uC3.value.set(c.c[2]);
     this.eyeMat.color.set(c.eye); this.eyeMat.emissive.set(c.eye);
   }
@@ -403,7 +431,7 @@ export class Cat {
 
   // st: {mode, speed, vy, crouch, turn, act (0..1), lean}
   pose(st, dt) {
-    const t = this.t, v = st.speed || 0, sl = this.s.leg, L = .2 * sl;
+    const t = this.t, v = (st.speed || 0) * (this.s.kv || 1), sl = this.s.leg, L = .2 * sl;
     const p = { rY: 0, rZ: 0, rP: 0, rR: 0, rYaw: 0, sP: 0, cP: 0, sY: 0, cY: 0, nP: 0, nY: 0, hP: 0, hY: 0, hR: 0,
       tB: .55, tC: .12, tY: 0, tW: .12, tR: 0, psi: 0, ear: 0,
       FLx: 0, FLy: 0, FLz: 0, FRx: 0, FRy: 0, FRz: 0, RLx: 0, RLy: 0, RLz: 0, RRx: 0, RRy: 0, RRz: 0 };
@@ -419,6 +447,7 @@ export class Cat {
         Object.assign(p, { rY: -L * (this.s.belly ? .66 : .78) + br, sP: .02, FLz: -.02, FRz: -.02, FLy: .0, FRy: .0, RLz: .055, RRz: .055, psi: -.9, nP: -.04, hP: .06, tB: -.1, tC: -.03, tY: .5, tW: .02 });
         break;
       case 'sleep':
+        if (this.s.cane) { Object.assign(p, { rY: -L * .8 + br * 2, rR: .05, sY: .16, cY: .2, nY: .3, hY: .15, nP: .98, hP: -.72, hR: .12, FLz: .1, FRz: .07, FLx: .012, RLz: .07, RRz: .05, RLx: .02, RRx: -.02, psi: -.9, tB: -.3, tC: -.02, tY: .4, tW: 0, ear: -.1 }); break; }
         Object.assign(p, { rY: -L * (this.s.belly ? .68 : .8) + br * 2, rR: .22, sY: .62, cY: .66, nY: .5, hY: .25, nP: 1.15, hP: -.35, hR: .3, FLz: -.01, FRz: -.05, FLx: .05, FRx: .05, RLz: .09, RRz: .07, RLx: .03, RRx: .05,
           psi: -.9, tB: -.42, tC: .04, tY: -.5, tR: -.5, tW: .01, ear: -.1 });
         break;
@@ -458,7 +487,7 @@ export class Cat {
   andatura(dt, v, on) {
     const G = this.G || (this.G = {}), ss = THREE.MathUtils.smoothstep, mix = THREE.MathUtils.lerp, PI2 = Math.PI * 2, sl = this.s.leg;
     this.gw = (this.gw || 0) + ((on ? 1 : 0) - (this.gw || 0)) * (1 - Math.exp(-dt * (on ? 12 : 9))); if (on) this.gv = this.gw < .1 ? v : (this.gv || 0) + (v - (this.gv || 0)) * (1 - Math.exp(-dt * 12));
-    const s = this.gv || 0, T = ss(s, .9, 2.1), R = ss(s, 3.5, 4.8), W = 1 - T;
+    const s = this.gv || 0, kv = this.s.kv || 1, T = ss(s * kv, .9, 2.1), R = ss(s * kv, 3.5, 4.8), W = 1 - T;
     const A0 = mix(mix(Math.min(.05 + s * .035, .09), .126, T), .17, R) * sl, duty0 = mix(mix(.66, .45, T), .25, R), H = mix(mix(.026, .042, T), .066, R);
     if (on) this.phase = (this.phase + dt * s * duty0 / (2 * A0)) % 1;
     const O = { RL: 0, RR: mix(.5, .13, R), FL: mix(mix(.25, .46, T), .5, R), FR: mix(mix(.75, .96, T), .63, R) }, on2 = f => PI2 * (this.phase + f);
@@ -506,6 +535,10 @@ export class Cat {
     const fl = Math.sin(this.t * 1.3) > .985 ? .3 : 0;
     b.earL.rotation.set(-c.ear, 0, -Math.abs(c.ear) * .6 - fl); b.earR.rotation.set(-c.ear, 0, Math.abs(c.ear) * .6 + fl);
 
+    if (this.mascella) { // coda che scodinzola, orecchie molli, bocca
+      const w = this.scodi || 0, or = .1 + Math.abs(Math.sin(this.phase * 6.2832)) * (.16 + .5 * G.R) * gw + c.ear * -.3; b.tail0.rotation.x += this.coda || 0; for (let i = 0; i < 4; i++) b['tail' + i].rotation.y += Math.sin(this.t * 15 - i * .6) * .3 * w; b.hips.rotation.y += Math.sin(this.t * 15) * .05 * w;
+      b.earL.rotation.set(0, 0, or); b.earR.rotation.set(0, 0, -or); this.apr += (this.apre - this.apr) * Math.min(1, dt * 22); this.mascella.rotation.x = .5 * this.apr; this.lingua.position.z = (.038 + .014 * (this.fuori || 0)) * this.s.head;
+    }
     b.hips.updateMatrix(); b.spine.updateMatrix(); b.chest.updateMatrix();
     _mc.copy(b.hips.matrix).multiply(b.spine.matrix).multiply(b.chest.matrix).invert(); _mh.copy(b.hips.matrix).invert();
     this.ik('FL', 'sh', 'el', 'pw', 'L', _mc, c.rP + c.sP + c.cP, 0); this.ik('FR', 'sh', 'el', 'pw', 'R', _mc, c.rP + c.sP + c.cP, 0);
@@ -516,7 +549,7 @@ export class Cat {
     const shut = st.mode === 'sleep' ? .07 : st.mode === 'slowblink' ? .1 + .9 * Math.pow(Math.abs(Math.cos(this.t * 1.3)), 2) : this.blink < 0 ? .1 : st.mode === 'loaf' ? .55 : 1;
     this.eyeOpen += (shut - this.eyeOpen) * Math.min(1, dt * (st.mode === 'slowblink' ? 6 : 26));
     const pu = st.mode === 'watch' || st.crouch ? 1 : this.pupil; this.pu = (this.pu || .4) + (pu - (this.pu || .4)) * Math.min(1, dt * 5);
-    for (const e of this.eyes) { e.e.scale.y = this.eyeOpen; e.pup.scale.x = .2 + .85 * this.pu; }
+    for (const e of this.eyes) { e.e.scale.y = this.eyeOpen; e.pup.scale.x = this.mascella ? 1.15 : .2 + .85 * this.pu; }
   }
 
   ik(leg, a, m, e, side, inv, pitch, psi) {

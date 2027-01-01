@@ -12,6 +12,7 @@ export const RICHIESTE = [
   { id: 'offerte', d: 'strada', t: 'Fatti offrire da mangiare 2 volte', s: 'offerte', n: 2 },
   { id: 'coccole', d: 'strada', t: 'Fatti accarezzare 2 volte', s: 'coccole', n: 2 },
   { id: 'fuga', d: 'strada', t: 'Ruba un pesce e seminalo', s: 'fughe', n: 1 },
+  { id: 'cane', d: 'strada', t: 'Fatti rincorrere da Otto e seminalo', s: 'cani', n: 1 },
   { id: 'struscia', d: 'strada', t: 'Strusciati 3 volte', s: 'strusciate', n: 3 },
   { id: 'dono', d: 'strada', t: 'Regala qualcosa a chi lavora in strada', s: 'doni', n: 1 },
   { id: 'rincorsa', d: 'strada', t: 'Vinci una rincorsa con un gatto amico', s: 'rincorse', n: 1, se: s => s.amici.length > 0 },
@@ -28,10 +29,11 @@ const PER_ID = Object.fromEntries(RICHIESTE.map(r => [r.id, r]));
 export const PERSONE = {
   casa: { nome: 'La tua umana' }, pesce: { nome: 'Il pescivendolo' }, forno: { nome: 'La fornaia', offre: 1 }, bar: { nome: 'Il barista', offre: 1 }, fiori: { nome: 'La fioraia' },
   pina: { nome: 'Nonna Pina', offre: 1 }, legge: { nome: 'Il signore sulla panchina', offre: 1 }, pittore: { nome: 'Il pittore' }, pixel: { nome: 'Il videogiocatore' },
-  p1: { nome: 'Il signore in giacca' }, p2: { nome: 'La ragazza in rosso' }, p3: { nome: 'Il ragazzo in giallo' }, p4: { nome: 'Il signor Aldo' }, p5: { nome: 'La signora con la gonna' }, p6: { nome: 'Il ragazzo riccio' }
+  p1: { nome: 'Il signore in giacca' }, p2: { nome: 'La ragazza in rosso' }, p3: { nome: 'Il ragazzo in giallo' }, p4: { nome: 'Il signor Aldo' }, p5: { nome: 'La signora con la gonna' }, p6: { nome: 'Il ragazzo riccio' }, cane: { nome: 'Otto, il cane' }
 };
 export function opinione(id, v) {
   if (id === 'casa') return v >= 2 ? 'È fiera di te: doppia scatoletta' : v === 1 ? 'Ti trova bravo' : v === 0 ? 'Ti vuole bene' : v === -1 ? 'È un po\u2019 stufa dei danni' : 'Troppi danni: niente scatoletta';
+  if (id === 'cane') return v >= 2 ? '\u00c8 tuo amico' : v === 1 ? 'Ti annusa volentieri, ma ti rincorre ancora' : v === 0 ? 'Ti rincorre appena ti vede' : 'Ti rincorre, e si ricorda perch\u00e9';
   if (id === 'pesce' && v < 0) return v === -1 ? 'Ricorda il furto' : 'Ti tiene d\u2019occhio. Un regalo lo calma';
   return v >= 2 ? PERSONE[id].offre ? 'Ogni giorno ti mette da parte qualcosa' : 'Ti chiama per nome' : v === 1 ? 'Ti trova simpatico' : v === 0 ? 'Non ti conosce ancora' : v === -1 ? 'Ce l\u2019ha un po\u2019 con te' : 'Non ti sopporta';
 }
