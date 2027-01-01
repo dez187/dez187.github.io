@@ -61,7 +61,7 @@ export class Oggetti {
     this.PN = 320; const g = mergeGeometries([[0, 0, .55], [-.5, .62, .24], [-.17, .86, .25], [.17, .86, .25], [.5, .62, .24]].map(([x, y, r]) => new THREE.CircleGeometry(r, 10).translate(x, y, 0))).rotateX(-Math.PI / 2).rotateY(Math.PI).scale(.022, 1, .022);
     this.pr = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ roughness: .5, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide }), this.PN); this.pr.frustumCulled = false; this.pr.receiveShadow = true; scene.add(this.pr); this.pk = 0; for (let i = 0; i < this.PN; i++) { this.pr.setMatrixAt(i, z); this.pr.setColorAt(i, new THREE.Color('#fff')); }
   }
-  reset(o) { Object.assign(o, { ...o.home, vx: 0, vy: 0, vz: 0, wx: 0, wz: 0, rest: true, broken: false, fallen: false, top: o.home.y }); o.mesh.visible = true; o.mesh.position.set(o.x, o.y, o.z); o.mesh.rotation.set(0, o.seed % 6.28, 0); this.active.delete(o); }
+  reset(o) { Object.assign(o, { ...o.home, vx: 0, vy: 0, vz: 0, wx: 0, wz: 0, rest: true, broken: false, fallen: false, preso: false, top: o.home.y }); o.mesh.visible = true; o.mesh.position.set(o.x, o.y, o.z); o.mesh.rotation.set(0, o.seed % 6.28, 0); this.active.delete(o); }
   riordina(lontanoDa) { let n = 0; for (const o of this.list) if ((o.broken || o.fallen) && (!lontanoDa || Math.hypot(o.home.x - lontanoDa.x, o.home.z - lontanoDa.z) > 0)) { this.reset(o); n++; } return n; }
 
   impulso(o, dx, dz, f, up = 0) { const k = f / Math.max(.4, o.t.m); o.vx += dx * k; o.vz += dz * k; o.vy += up * Math.min(1, k); o.rest = false; if (!o.t.ball) { o.wx += dz * k * 2; o.wz -= dx * k * 2; } this.active.add(o); }
@@ -70,9 +70,9 @@ export class Oggetti {
 
   impronta(x, y, z, yaw, c) { _m.makeRotationY(yaw).setPosition(x, y + .006, z); this.pr.setMatrixAt(this.pk, _m); this.pr.setColorAt(this.pk, _c.set(c)); this.pk = (this.pk + 1) % this.PN; this.pr.instanceMatrix.needsUpdate = true; this.pr.instanceColor.needsUpdate = true; }
 
-  aPortata(o, p) { const dy = o.y - p.y; return !o.broken && dy >= -.35 && dy <= .6 && Math.hypot(o.x - p.x, o.z - p.z) - o.t.r < .75; }
+  aPortata(o, p) { const dy = o.y - p.y; return !o.broken && !o.preso && dy >= -.35 && dy <= .6 && Math.hypot(o.x - p.x, o.z - p.z) - o.t.r < .75; }
   davanti(p, yaw) { // l'oggetto più vicino davanti al muso
-    const fx = Math.sin(yaw), fz = Math.cos(yaw); let best = null, bd = .75; for (const o of this.list) { if (o.broken) continue; const dx = o.x - p.x, dz = o.z - p.z, dy = o.y - p.y; if (dy < -.35 || dy > .6) continue; const d = Math.hypot(dx, dz) - o.t.r; if (d < bd && (dx * fx + dz * fz > -.02 || d < .1)) { bd = d; best = o; } }
+    const fx = Math.sin(yaw), fz = Math.cos(yaw); let best = null, bd = .75; for (const o of this.list) { if (o.broken || o.preso) continue; const dx = o.x - p.x, dz = o.z - p.z, dy = o.y - p.y; if (dy < -.35 || dy > .6) continue; const d = Math.hypot(dx, dz) - o.t.r; if (d < bd && (dx * fx + dz * fz > -.02 || d < .1)) { bd = d; best = o; } }
     return best;
   }
   colpisci(p, yaw, forza, scelto) { // zampata: l'oggetto mirato, altrimenti quello davanti
@@ -80,15 +80,27 @@ export class Oggetti {
     if (!best) return null; const b = best.t.ball; this.impulso(best, fx, fz, (b ? 2.4 : 1.5) * forza, b ? 1.4 : .5); return best;
   }
 
+  // due oggetti non si attraversano: si scostano e si passano parte della spinta
+  fraLoro(o) {
+    for (const k of this.list) {
+      if (k === o || k.broken || k.preso || Math.abs(k.x - o.x) > .3 || Math.abs(k.z - o.z) > .3 || k.y > o.y + o.t.h * .8 || o.y > k.y + k.t.h * .8) continue;
+      const dx = k.x - o.x, dz = k.z - o.z, d = Math.hypot(dx, dz) || .001, m = (o.t.r + k.t.r) * .92; if (d >= m) continue;
+      const nx = dx / d, nz = dz / d, v = (o.vx - k.vx) * nx + (o.vz - k.vz) * nz; if (v < .12) continue;
+      const M = o.t.m + k.t.m, j = v * 1.15; o.vx -= nx * j * k.t.m / M; o.vz -= nz * j * k.t.m / M; k.vx += nx * j * o.t.m / M; k.vz += nz * j * o.t.m / M; k.rest = false; this.active.add(k); if (v > .8) this.ev('urto', k, v);
+    }
+  }
+  // vicino si vede tutto e fa ombra, lontano no: meno lavoro per la scheda grafica
+  visibili(p) { for (const o of this.list) { const l = Math.abs(o.x - p.x) + Math.abs(o.z - p.z) + Math.abs(o.y - p.y) * 1.6; o.mesh.visible = !o.broken && l < 21; o.mesh.castShadow = l < 8; } }
+
   update(dt, cat, push) {
     // il gatto che cammina sposta ciò che tocca
     const R = .15, sp = Math.hypot(cat.vx, cat.vz);
     for (const o of this.list) {
-      if (o.broken || Math.abs(o.x - cat.x) > .4 || Math.abs(o.z - cat.z) > .4 || o.y > cat.y + .3 || o.y + o.t.h < cat.y - .02) continue;
+      if (o.broken || o.preso || Math.abs(o.x - cat.x) > .4 || Math.abs(o.z - cat.z) > .4 || o.y > cat.y + .3 || o.y + o.t.h < cat.y - .02) continue;
       const dx = o.x - cat.x, dz = o.z - cat.z, d = Math.hypot(dx, dz) || .01, m = R + o.t.r; if (d > m) continue;
       const k = Math.min(1, push / o.t.m), v = Math.max(.35, sp) * (o.t.ball ? 1.25 : .75) * k; const nx = dx / d, nz = dz / d, vn = o.vx * nx + o.vz * nz; if (vn < v) { o.vx += nx * (v - vn); o.vz += nz * (v - vn); o.rest = false; this.active.add(o); if (o.t.ball && sp > 2 && o.vy < .5) o.vy += .8; this.ev('tocca', o); }
     }
-    for (const o of this.active) this.passo(o, dt);
+    for (const o of this.active) { if (o.preso) { this.active.delete(o); continue; } this.fraLoro(o); this.passo(o, dt); }
     let any = false; for (let i = 0; i < this.N; i++) { const p = this.pt[i]; if (p.l <= 0) continue; any = true; p.l -= dt; p.vy -= 9.8 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < p.f + .01) { p.y = p.f + .01; p.vy *= -.3; p.vx *= .6; p.vz *= .6; } p.r += (Math.abs(p.vx) + Math.abs(p.vz)) * dt * 6; const s = p.s * Math.min(1, Math.max(0, p.l) * 2); _m.compose(_v.set(p.x, p.y, p.z), _q.setFromEuler(_e.set(p.r, p.r * .7, 0)), _s.set(s, s, s)); this.sh.setMatrixAt(i, _m); } if (any) this.sh.instanceMatrix.needsUpdate = true;
   }
 

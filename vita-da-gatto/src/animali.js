@@ -67,14 +67,14 @@ export class Animali {
   meta(l, cat) { for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28, r = rnd(.9, 2.3), x = cat.x + Math.cos(a) * r, z = cat.z + Math.sin(a) * r; if (!this.w.query(x - .15, l.y + .03, z - .15, x + .15, l.y + .3, z + .15, () => true) && this.w.ray(cat.x, l.y + .25, cat.z, (x - cat.x) / r, 0, (z - cat.z) / r, r) >= r - .01) { l.tx = x; l.tz = z; return; } } l.tx = cat.x; l.tz = cat.z; }
 
   gatto(n, dt, cat, info) {
-    const d = Math.hypot(n.x - cat.x, n.z - cat.z), vis = d < 40 && Math.hypot(n.y - cat.y) < 15; n.c.group.visible = vis; if (!vis) return; n.c.setShells(d < 7 ? 2 : d < 16 ? 1 : 0); n.t -= dt; let want = 0; const near = d < 3.2 && Math.abs(n.y - cat.y) < 1;
+    const d = Math.hypot(n.x - cat.x, n.z - cat.z), vis = d < 40 && Math.hypot(n.y - cat.y) < 15; if (!vis) { n.c.group.visible = false; return; } const inq = d < 5 || !info.frusto || info.frusto.intersectsSphere(_sf.set(_v.set(n.x, n.y + .3, n.z), 1.1)); n.c.group.visible = inq; n.c.setShells(Math.abs(n.y - cat.y) > 2.4 ? 0 : d < 4 ? 2 : d < 9 ? 1 : 0); n.t -= dt; let want = 0; const near = d < 3.2 && Math.abs(n.y - cat.y) < 1;
     if (n.saluto > 0) { n.saluto -= dt; n.st = 'seduto'; n.yaw += ang(n.yaw, Math.atan2(cat.x - n.x, cat.z - n.z)) * Math.min(1, dt * 5); }
     else if (n.gioco > 0) { n.gioco -= dt; if (n.t < 0 || d < 1) { let b = n.k, bd = 0; n.d.giro.forEach((p, i) => { const q = Math.hypot(p[0] - cat.x, p[1] - cat.z); if (i !== n.k && q > bd) { bd = q; b = i; } }); if (n.t < 0 || b !== n.k) { n.k = b; n.t = 1.3; } } want = BODIES[n.d.body].stats.run * .62; }
     else if (n.st === 'cammina') { want = .85; if (Math.hypot(n.d.giro[n.k][0] - n.x, n.d.giro[n.k][1] - n.z) < .2) { n.st = Math.random() < .3 ? 'pagnotta' : Math.random() < .3 ? 'lecca' : 'seduto'; n.t = rnd(5, 14); } }
     else if (n.t < 0 && !near) { n.st = 'cammina'; n.k = (n.k + 1) % n.d.giro.length; }
     if (want) { const p = n.d.giro[n.k], dx = p[0] - n.x, dz = p[1] - n.z, e = Math.hypot(dx, dz); if (e > .1) { n.yaw += ang(n.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 7); n.x += dx / e * Math.min(e, n.v * dt); n.z += dz / e * Math.min(e, n.v * dt); } else want = 0; } n.v += (want - n.v) * Math.min(1, dt * 6);
     n.c.look = near ? _v.set(cat.x, cat.y + .3, cat.z).clone() : null; n.c.wet = this.topAt(n.x, n.z) > n.y + .4 ? 0 : info.pioggia * .8; n.c.group.position.set(n.x, n.y, n.z); n.c.group.rotation.y = n.yaw;
-    const mode = n.saluto > 0 ? 'slowblink' : want || n.v > .1 ? 'cammina' : { seduto: 'sit', pagnotta: 'loaf', lecca: near ? 'sit' : 'groom', cammina: 'cammina' }[n.st]; n.c.update(dt, { mode, speed: n.v / 1.15 });
+    const mode = n.saluto > 0 ? 'slowblink' : want || n.v > .1 ? 'cammina' : { seduto: 'sit', pagnotta: 'loaf', lecca: near ? 'sit' : 'groom', cammina: 'cammina' }[n.st]; if (inq) n.c.update(dt, { mode, speed: n.v / 1.15 });
   }
 }
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), _sf = new THREE.Sphere();

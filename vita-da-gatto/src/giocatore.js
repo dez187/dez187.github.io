@@ -9,8 +9,10 @@ const ang = (a, b) => { let d = (b - a) % 6.2832; if (d > Math.PI) d -= 6.2832; 
 export class Giocatore {
   constructor(scene, solids, ev) {
     this.cat = new Cat({ shells: 11 }); this.cat.group.scale.setScalar(1.15); scene.add(this.cat.group);
-    this.b = new Body(solids, .14, .33); this.w = solids; this.ev = ev; this.yaw = 0; this.sp = 0; this.visY = 0; this.mode = 'stand'; this.act = 0; this.crouch = false; this.bal = 0; this.coy = 0; this.buf = 0; this.assist = null; this.stepAcc = 0; this.turn = 0; this.target = null; this.filo = null; this.peak = 0; this.stanco = 0; this.orlo = 0; this.balzo = false;
+    this.b = new Body(solids, .14, .33); this.w = solids; this.ev = ev; this.yaw = 0; this.sp = 0; this.visY = 0; this.mode = 'stand'; this.act = 0; this.crouch = false; this.bal = 0; this.coy = 0; this.buf = 0; this.assist = null; this.stepAcc = 0; this.turn = 0; this.target = null; this.filo = null; this.peak = 0; this.stanco = 0; this.orlo = 0; this.balzo = false; this.vv = 0; this.pancia = 0;
   }
+  // un corpo mobile (gatto o umano) spinge via il giocatore
+  spingi(x, z, r) { const b = this.b, dx = b.x - x, dz = b.z - z, d = Math.hypot(dx, dz) || .01; if (d >= r) return false; const k = (r - d) / d; if (!b.scosta(dx * k, dz * k)) { b.scosta(dx * k, 0); b.scosta(0, dz * k); } return true; }
   get st() { return BODIES[this.cat.body].stats; }
   get pos() { return this.b; }
   metti(x, y, z, yaw = 0) { this.b.set(x, y, z); this.yaw = yaw; this.visY = y; this.sp = 0; this.assist = null; this.mode = 'stand'; this.bal = 0; this.filo = null; this.peak = y; }
@@ -69,7 +71,10 @@ export class Giocatore {
         if (b.vy < 0 && b.ignoreWire <= 0) this.w.query(b.x - .42, b.y - .5, b.z - .42, b.x + .42, b.y + .02, b.z + .42, s => { if (!s.wire) return; const k = Math.min(1, dt * 14); if (s.wire.alongX) b.z += (s.wire.c - b.z) * k; else b.x += (s.wire.c - b.x) * k; return true; });
       }
     }
-    if (b.y > this.peak) this.peak = b.y; const was = b.grounded, ob = this.assist ? null : 1; b.mantleMax = .52; b.move(dt, moving || this.assist);
+    if (b.y > this.peak) this.peak = b.y; const was = b.grounded, x0 = b.x, z0 = b.z; b.mantleMax = .52; b.move(dt, moving || this.assist);
+    if (b.grounded && !b.mantle && !onW && !b.ground?.wire && (this.mode === 'stand' || this.mode === 'swipe')) { b.sporge(this.yaw, .29, .07, .1, .32); b.sporge(this.yaw, -.24, .05, .12, .26); }
+    // contro un ostacolo il gatto si ferma davvero, invece di correre sul posto
+    const ver = Math.hypot(b.x - x0, b.z - z0) / Math.max(dt, .001); this.vv += (ver - this.vv) * (1 - Math.exp(-dt * 16)); if (b.grounded && was && this.sp > .5 && ver < this.sp * .35) this.sp += (ver - this.sp) * (1 - Math.exp(-dt * 10));
     if (b.mantle && !this.wasM) this.ev('arrampica'); this.wasM = !!b.mantle;
     if (b.grounded && !was) { this.assist = null; const c = this.peak - b.y; this.ev('atterra', c); this.peak = b.y; this.sp = Math.hypot(b.vx, b.vz) * .8; }
     if (b.grounded) this.peak = b.y;
@@ -77,11 +82,12 @@ export class Giocatore {
     b.x = clamp(b.x, -27, 44.4); b.z = clamp(b.z, -8.9, 24.3); if (b.y < -3) this.metti(b.x, .5, b.z, this.yaw);
     this.visY += b.y - this.visY > 1 || b.y - this.visY < -1 ? b.y - this.visY : (b.y - this.visY) * (1 - Math.exp(-dt * (b.grounded ? 22 : 60)));
     if (b.grounded && this.sp > .3) { this.stepAcc += this.sp * dt; if (this.stepAcc > (this.sp > 4 ? .62 : .24)) { this.stepAcc = 0; this.ev('passo', b.ground); } }
-    if (this.filo) lean = Math.sin(performance.now() / 130) * this.bal * .5 + this.segno * this.bal * .35;
+    if (this.filo) lean = Math.sin(performance.now() / 130) * this.bal * .5 + this.segno * this.bal * .35; if (this.mode === 'struscia') lean = Math.sin(performance.now() / 210) * .3;
     this.target = b.grounded && !i.blocca ? this.cerca(moving ? dir : this.yaw, i.preda) : null;
     const c = this.cat; c.group.position.set(b.x, this.visY, b.z); c.group.rotation.y = this.yaw;
-    const mode = this.mode !== 'stand' ? this.mode : !b.grounded && (this.coy < -.02 || b.vy > .5) ? 'air' : 'stand';
-    c.update(dt, { mode, speed: b.grounded ? this.sp / 1.15 : 0, vy: b.mantle ? 3 : b.vy, crouch: this.crouch, turn: this.turn, lean, act: this.act });
+    const mode = this.mode === 'pancia' ? 'sleep' : this.mode === 'struscia' || this.mode === 'soffia' ? 'stand' : this.mode !== 'stand' ? this.mode : !b.grounded && (this.coy < -.02 || b.vy > .5) ? 'air' : 'stand';
+    c.update(dt, { mode, speed: b.grounded ? Math.min(this.sp, this.vv + .05) / 1.15 : 0, vy: b.mantle ? 3 : b.vy, crouch: this.crouch || this.mode === 'soffia', turn: this.turn, lean, act: this.act });
+    this.pancia += ((this.mode === 'pancia' ? 1 : 0) - this.pancia) * (1 - Math.exp(-dt * 7)); const p = this.pancia, q = p * 2.75 + (p > .5 ? Math.sin(performance.now() / 260) * .18 : 0); c.inner.rotation.z = p > .004 ? q : 0; c.inner.position.y = p > .004 ? .2 * p : 0;
   }
   sulFilo(dt, s, moving, dir, i) {
     const b = this.b, w = s.wire, al = w.alongX, k = Math.min(1, dt * 10); if (!this.filo || this.filo.w !== w) { if (this.filo) this.fineFilo(); this.filo = { w, a: 1e9, z: -1e9 }; this.segno = Math.random() < .5 ? 1 : -1; this.ev('filo'); }

@@ -1,6 +1,6 @@
 // Il quartiere: sei palazzi, cinque appartamenti visitabili, tetti collegati da fili e travi, il parco.
 import * as THREE from 'three';
-import { Builder, ENV, OPEN_GLSL, canvasTex } from './build.js';
+import { Builder, ENV, OPEN_GLSL, VIA_GLSL, canvasTex } from './build.js';
 import { A, shade } from './arredi.js';
 
 export const FH = 3.2;
@@ -17,6 +17,14 @@ export const APT = [
   { id: 'casa', name: 'Casa tua', p: 'A' }, { id: 'pina', name: 'Da nonna Pina', p: 'B' }, { id: 'pittore', name: 'Lo studio del pittore', p: 'C' },
   { id: 'pixel', name: 'La tana dei videogiochi', p: 'D' }, { id: 'trasloco', name: 'L\u2019appartamento in trasloco', p: 'E' }
 ].map(a => { const p = PAL[a.p]; return { ...a, x0: p.x0, x1: p.x1, z0: p.z0, z1: p.z1, y0: p.apt * FH - .1, y1: (p.apt + 1) * FH, cx: (p.x0 + p.x1) / 2, cz: (p.z0 + p.z1) / 2 }; });
+
+// botteghe aperte al piano terra: u = centro lungo la facciata, w = larghezza, profonde 3 metri
+export const BOTTEGHE = [
+  { id: 'bar', name: 'Bar Sport', p: 'A', s: 'S', u: 3.6, w: 3.2, c: '#c8503c', muro: '#f0dcb8', pav: '#b98a5c' },
+  { id: 'pescheria', name: 'Pescheria', p: 'B', s: 'S', u: 14, w: 3.2, c: '#3f7f8f', muro: '#d6e9ec', pav: '#8fb0b8' },
+  { id: 'fiori', name: 'Fiori', p: 'B', s: 'S', u: 20.6, w: 2.6, c: '#6b8e4e', muro: '#e6ecd2', pav: '#b9a68f' },
+  { id: 'forno', name: 'Forno', p: 'C', s: 'N', u: 3.6, w: 3.2, c: '#d9a441', muro: '#f6e6c4', pav: '#c77b57' }
+].map(v => { const p = PAL[v.p], S = v.s === 'S'; return { ...v, negozio: true, x0: v.u - v.w / 2, x1: v.u + v.w / 2, z0: S ? p.z1 - 3 : p.z0, z1: S ? p.z1 : p.z0 + 3, y0: -.1, y1: 2.8 }; });
 
 // muro con aperture lungo un asse. ops: [{a,b,y0,y1}] (coordinate lungo il muro, quote assolute)
 function wall(b, axis, c, t, from, to, y0, y1, ops, color, m = 'plaster') {
@@ -38,15 +46,21 @@ function palazzo(b, id, ops) {
   const p = PAL[id], top = p.n * FH, w = p.x1 - p.x0, d = p.z1 - p.z0, cx = (p.x0 + p.x1) / 2, cz = (p.z0 + p.z1) / 2; b.chunk = 'p' + id;
   const a0 = p.apt * FH, a1 = (p.apt + 1) * FH - .16, hasApt = p.apt >= 0;
   if (hasApt) {
-    b.box(cx, 0, cz, w, a0 - .01, d, p.c, { m: 'plaster' }); b.box(cx, a1, cz, w, top - a1, d, p.c, { m: 'plaster' });
+    const V = BOTTEGHE.filter(v => v.p === id).sort((a, e) => a.u - e.u);
+    if (!V.length) b.box(cx, 0, cz, w, a0 - .01, d, p.c, { m: 'plaster' });
+    else { // il piano terra si scava: retro pieno, pilastri fra le botteghe, solaio sopra
+      const S = V[0].s === 'S', zf = S ? p.z1 - 1.5 : p.z0 + 1.5, zb = S ? p.z0 + (d - 3) / 2 : p.z1 - (d - 3) / 2; b.box(cx, 0, zb, w, a0 - .01, d - 3, p.c, { m: 'plaster' }); b.box(cx, 2.75, zf, w, a0 - .01 - 2.75, 3, p.c, { m: 'plaster' });
+      let x = p.x0; for (const e of [...V.map(v => [v.x0, v.x1]), [p.x1, 0]]) { b.box((x + e[0]) / 2, 0, zf, e[0] - x, 2.75, 3, p.c, { m: 'plaster' }); x = e[1]; }
+    }
+    b.box(cx, a1, cz, w, top - a1, d, p.c, { m: 'plaster' });
     for (const s of 'NSEW') {
       const [ax, k, o] = SIDES[s], [f, t] = ax === 'x' ? [p.x0, p.x1] : [p.z0, p.z1], os = (ops[s] || []).map(q => ({ ...q, y0: a0 + q.y0, y1: a0 + q.y1 }));
       wall(b, ax, p[k] - o * .075, .15, f, t, a0 - .01, a1, os, p.c);
       wall(b, ax, p[k] - o * .2, .1, f + .15, t - .15, a0 - .01, a1, os, ops.inn || '#f3ead8');
       for (const q of ops[s] || []) face(b, p, s, (q.a + q.b) / 2, a0 + q.y0, () => {
         const wd = q.b - q.a, h = q.y1 - q.y0;
-        for (const z of [-1, 1]) b.box(z * (wd / 2 + .04), 0, -.1, .08, h, .26, p.trim, { s: false }); b.box(0, h, -.1, wd + .16, .08, .26, p.trim, { s: false });
-        if (q.y0 > .3) { b.box(0, -.07, .02, wd + .3, .07, .5, p.trim, { m: 'plaster' }); for (const z of [-1, 1]) { b.box(z * (wd / 2 + .36), 0, .05, .6, h, .05, p.sh, { s: false }); for (let i = 0; i < 7; i++) b.box(z * (wd / 2 + .36), .08 + i * .17, .08, .48, .1, .014, shade(p.sh, 1.16), { s: false }); }
+        for (const z of [-1, 1]) b.box(z * (wd / 2 + .032), 0, -.1, .08, h, .262, p.trim, { s: false }); b.box(0, h - .008, -.1, wd + .17, .08, .264, p.trim, { s: false }); if (q.porta) return;
+        if (q.y0 > .3) { b.box(0, -.066, .02, wd + .3, .07, .506, p.trim, { m: 'plaster' }); for (const z of [-1, 1]) { b.box(z * (wd / 2 + .36), 0, .05, .6, h, .05, p.sh, { s: false }); for (let i = 0; i < 7; i++) b.box(z * (wd / 2 + .36), .08 + i * .17, .08, .48, .1, .014, shade(p.sh, 1.16), { s: false }); }
           for (const z of [-1, 1]) b.box(z * (wd / 2 - .02), .02, -.5, .03, h - .05, .5, p.trim, { s: false }).box(z * (wd / 2 - .035), .08, -.5, .01, h - .17, .4, '#bfe0e6', { m: 'win', s: false }); }
         b.zone('finestra', 0, .03, -.1, { r: 1.1, label: 'Guarda fuori', yaw: 0 });
       });
@@ -68,9 +82,10 @@ function palazzo(b, id, ops) {
     }
     if (f) b.box(cx, f * FH - .12, cz, w + .1, .1, d + .1, p.trim, { m: 'plaster', s: false });
   }
-  b.box(cx, 0, cz, w + .12, .5, d + .12, shade(p.c, .62), { m: 'plaster', s: false });
+  // zoccolo: si interrompe davanti alle botteghe aperte
+  const zc = shade(p.c, .62), Z = BOTTEGHE.filter(v => v.p === id).sort((a, e) => a.u - e.u); for (const s of 'NS') { const z = s === 'N' ? p.z0 - .03 : p.z1 + .03; let x = p.x0 - .06; for (const e of [...Z.filter(v => v.s === s).map(v => [v.x0, v.x1]), [p.x1 + .06, 0]]) { b.box((x + e[0]) / 2, 0, z, e[0] - x, .5, .06, zc, { m: 'plaster', s: false }); x = e[1]; } } for (const x of [p.x0 - .03, p.x1 + .03]) b.box(x, 0, cz, .06, .5, d, zc, { m: 'plaster', s: false });
   // tetto a terrazza con parapetto
-  b.box(cx, top - .02, cz, w - .1, .03, d - .1, '#c77b57', { m: 'cotto' }); b.box(cx, top - .25, cz, w + .3, .16, d + .3, p.trim, { m: 'plaster', s: false });
+  b.box(cx, top - .02, cz, w - .1, .05, d - .1, '#c77b57', { m: 'cotto' }); b.box(cx, top - .25, cz, w + .3, .16, d + .3, p.trim, { m: 'plaster', s: false });
   for (const z of [p.z0, p.z1]) b.box(cx, top, z + (z < cz ? .1 : -.1), w, .35, .2, p.trim, { m: 'plaster' });
   for (const x of [p.x0, p.x1]) b.box(x + (x < cx ? .1 : -.1), top, cz, .2, .35, d - .4, p.trim, { m: 'plaster' });
   b.roofs.push({ x0: p.x0, x1: p.x1, z0: p.z0, z1: p.z1, y: top });
@@ -151,9 +166,9 @@ function pina(b) {
 function pittore(b) {
   const y = 3 * FH; b.chunk = 'iC';
   b.at(0, y, 17, 0, () => {
-    b.box(0, .003, 0, 7.5, .006, 6, '#e9e2d2', { m: 'fabric', s: false }); const col = ['#2f6fb0', '#e0483a', '#f0a81c', '#2f8f68', '#7a4aa0'];
-    let s = 5; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 70; i++) b.cyl((r() - .5) * 7.2, .008 + i * .00006, (r() - .5) * 5.7, .02 + r() * .12, .003, col[i % 5], { seg: 9 });
-    for (const [x, z, c] of [[-1.6, -.4, 0], [1.4, .8, 1], [-.2, 1.7, 2], [2.2, -1.2, 3]]) { b.cyl(x, .012, z, .36, .006, col[c], { m: 'gloss', seg: 24 }); b.zone('vernice', x, .012, z, { r: .36, color: col[c], auto: true }); b.geo(new THREE.CylinderGeometry(.1, .1, .22, 14), x + .42, .1, z, '#d6d6d6', { m: 'metal', rz: Q, ry: .6 }); }
+    b.box(0, .001, 0, 7.5, .007, 6, '#e9e2d2', { m: 'fabric', s: false }); const col = ['#2f6fb0', '#e0483a', '#f0a81c', '#2f8f68', '#7a4aa0'];
+    let s = 5; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 70; i++) b.cyl((r() - .5) * 7.2, .004, (r() - .5) * 5.7, .02 + r() * .12, .007 + i * .00015, col[i % 5], { seg: 9 });
+    for (const [x, z, c] of [[-1.6, -.4, 0], [1.4, .8, 1], [-.2, 1.7, 2], [2.2, -1.2, 3]]) { b.cyl(x, .012, z, .36, .012, col[c], { m: 'gloss', seg: 24 }); b.zone('vernice', x, .012, z, { r: .36, color: col[c], auto: true }); b.geo(new THREE.CylinderGeometry(.1, .1, .22, 14), x + .42, .1, z, '#d6d6d6', { m: 'metal', rz: Q, ry: .6 }); }
     b.at(-3.2, 0, -2.2, 1, () => A.cavalletto(b, 0)); b.at(3.4, 0, -2.8, 3, () => A.cavalletto(b, 1)); b.at(.4, 0, 3.4, 2, () => A.cavalletto(b, 2)); b.solid(-3.2, 0, -2.2, .2, 1.5, .6).solid(3.4, 0, -2.8, .2, 1.5, .6).solid(.4, 0, 3.4, .6, 1.5, .2);
     b.at(4.9, 0, 2.2, 3, () => A.sofa(b, '#d9a441', 2)); b.at(-5.3, 0, 2.6, 1, () => A.scrivania(b, '#c9a878')); for (let i = 0; i < 5; i++) b.prop('pennelli', -5.35, .75, 2.0 + i * .28, { color: col[i] });
     b.at(-5.52, 0, -3.1, 1, () => A.libreria(b, 1.3, 2, 5, '#c9a878', 12)); b.prop('busto', -5.45, 2.01, -3.1).prop('vaso', -5.45, 2.01, -2.7, { color: '#2f6fb0' });
@@ -188,6 +203,36 @@ function trasloco(b) {
   });
 }
 
+/* ======================= botteghe aperte ======================= */
+function botteghe(b) {
+  for (const v of BOTTEGHE) face(b, PAL[v.p], v.s, v.u, 0, () => {
+    const w = v.w, W = (...a) => b.box(...a); b.chunk = 'b' + v.id;
+    for (const s of [-1, 1]) W(s * (w / 2 + .05), .1, .05, .14, 2.62, .14, '#4a3226', { m: 'wood', s: false }); W(0, 2.5, .1, w + .3, .42, .12, v.c, { s: false }); b.decals.push({ text: v.name.toUpperCase(), ...b.w(0, 2.71, .17), yaw: b.yaw(), w: w - .2, h: .36, fg: '#fff3d8' });
+    W(0, .08, -1.49, w, .03, 2.99, v.pav, { m: 'tile' }); W(0, .1, -2.985, w, 2.65, .03, v.muro, { m: 'plaster', s: false }); for (const s of [-1, 1]) W(s * (w / 2 - .015), .1, -1.49, .03, 2.65, 2.96, v.muro, { m: 'plaster', s: false }); W(0, 2.72, -1.49, w, .03, 2.96, '#fbf6ea', { s: false });
+    for (const s of [-1, 1]) W(s * (w / 2 - .035), .11, -1.49, .02, .9, 2.94, shade(v.c, .9), { m: 'tile', s: false }); W(0, .11, -2.965, w - .06, .9, .02, shade(v.c, .9), { m: 'tile', s: false });
+    b.cyl(0, 2.5, -1.3, .22, .16, '#ffe6b0', { rt: .06, m: 'glow' }).lamp(0, 2.25, -1.2, '#ffdca8', 9);
+    if (v.id === 'pescheria') {
+      W(-.4, .11, -1.75, 2.2, .76, .7, '#e8f0f0', { m: 'gloss', r: .02 }); W(-.4, .87, -1.75, 2.14, .05, .64, '#f2fafc', { m: 'plaster' }); W(-.4, .3, -1.39, 2.0, .3, .02, v.c, { s: false });
+      for (let i = 0; i < 11; i++) { const x = -1.3 + i * .18, c = ['#9fb4bd', '#d98a6a', '#8fa6b4'][i % 3]; b.sph(x, .945, -1.72 + (i % 2) * .08, .05, c, { m: 'gloss', sx: .75, sy: .6, sz: 3, seg: 10 }); b.geo(new THREE.ConeGeometry(.05, .09, 4), x, .945, -1.53 + (i % 2) * .08, c, { m: 'gloss', rx: -Q, sz: .3 }); }
+      W(.45, .92, -1.85, .26, .2, .24, '#c8503c', { r: .03 }); W(.45, 1.12, -1.8, .3, .02, .26, '#d9dde0', { m: 'metal', s: false }); W(-.2, 1.5, -2.86, 2.2, .04, .22, '#a8794d', { m: 'wood' }); for (let i = 0; i < 4; i++) b.prop('barattolo', -1 + i * .42, 1.55, -2.86, { color: ['#5c94b8', '#e0a53c'][i % 2] });
+      for (let i = 0; i < 3; i++) b.at(-1.25, .11 + i * .33, -2.6, 0, () => A.cassetta(b, '#8fb8c4')); b.zone('pesce', -.4, .92, -1.7, { r: 1.2, label: 'Ruba il pesce dal banco' });
+    } else if (v.id === 'bar') {
+      W(.35, .11, -1.85, 2.3, 1, .5, '#7a4a32', { m: 'wood', r: .01 }); W(.35, 1.11, -1.83, 2.4, .05, .6, '#e9dcc0', { m: 'gloss', r: .01 }); for (const y of [1.35, 1.8]) W(.2, y, -2.86, 2.4, .035, .22, '#a8794d', { m: 'wood' });
+      for (let i = 0; i < 6; i++) b.prop('bottiglia', -.7 + i * .36, 1.386, -2.86, { color: ['#3f6b46', '#b9633f', '#e0a53c', '#5c94b8'][i % 4] }).prop(i % 2 ? 'bicchiere' : 'tazza', -.7 + i * .36, 1.836, -2.86);
+      W(1.1, 1.16, -1.9, .5, .4, .36, '#c23a2c', { m: 'gloss', r: .04 }); W(1.1, 1.2, -1.71, .4, .1, .03, '#d9dde0', { m: 'metal', s: false }); b.cyl(1.0, 1.56, -1.9, .035, .05, '#f2ece0').cyl(1.2, 1.56, -1.9, .035, .05, '#f2ece0'); b.prop('tazza', .1, 1.162, -1.75).prop('tazza', -.25, 1.162, -1.85, { color: '#c8503c' });
+      b.at(-1.25, .11, -1.9, 0, () => A.scatola(b, 'bar-bibite', .5, .42, .26)); b.at(1.3, 1.7, -.02, 0, () => {});
+    } else if (v.id === 'forno') {
+      W(-.35, .11, -1.75, 2.1, .9, .6, '#a8794d', { m: 'wood', r: .01 }); W(-.35, 1.01, -1.75, 2.16, .04, .64, '#f2ece0', { m: 'gloss' }); W(-1, .11, -2.6, 1.1, 1.7, .7, '#8f4a2c', { m: 'brick' }); W(-1, .95, -2.245, .6, .38, .02, '#ff9a3c', { m: 'glow', s: false });
+      for (let i = 0; i < 9; i++) b.sph(-1.2 + i * .2, 1.1, -1.72 + (i % 2) * .12, .08, i % 3 ? '#c98a45' : '#b8733a', { sx: i % 2 ? .75 : 1.1, sy: .7, sz: i % 2 ? 1.9 : 1, seg: 10 }); for (const y of [1.3, 1.75]) { W(.6, y, -2.85, 1.6, .035, .26, '#a8794d', { m: 'wood' }); for (let i = 0; i < 5; i++) b.sph(0 + i * .3, y + .1, -2.85, .1, '#c98a45', { sx: 1.1, sy: .7, sz: 1, seg: 10 }); }
+      b.zone('caldo', -1, 1.83, -2.5, { r: .9, label: 'Dormi sul forno caldo', q: 1.6 }); b.prop('torta', .35, 1.05, -1.75);
+    } else {
+      W(-.3, .11, -2.1, 1.5, .8, .55, '#8a6a4c', { m: 'wood', r: .01 }); b.prop('vaso', -.7, .92, -2.1).prop('pianta', -.3, .92, -2.05).prop('vaso', .1, .92, -2.1, { color: '#5c94b8' });
+      for (let i = 0; i < 7; i++) { const s = i % 2 ? 1 : -1, x = s * (w / 2 - .22), z = -.45 - (i >> 1) * .5; b.cyl(x, .11, z, .12, .28, '#8e9294', { rt: .16, m: 'metal', s: true }); for (let k = 0; k < 7; k++) b.sph(x + Math.sin(k) * .09, .5 + (k % 3) * .06, z + Math.cos(k) * .09, .06, k % 2 ? '#4d8448' : ['#e0483a', '#e0a53c', '#e76f9a', '#b07ad0'][i % 4], { seg: 7 }); }
+      b.at(-.95, .11, -2.68, 0, () => A.scatola(b, 'fiori-bulbi', .46, .4, .24));
+    }
+  }); b.chunk = 'strada';
+}
+
 /* ======================= esterno ======================= */
 function strada(b) {
   b.chunk = 'strada';
@@ -196,9 +241,14 @@ function strada(b) {
   // botteghe al piano terra
   const shop = (p, s, u, name, c, w = 3) => face(b, PAL[p], s, u, 0, () => { b.box(0, 0, .03, w, 2.5, .08, '#4a3226', { m: 'wood', s: false }).box(0, .5, .06, w - .3, 1.75, .05, '#4a5a60', { m: 'winOn', s: false }).box(0, 2.45, .1, w + .1, .42, .1, c, { s: false }); b.decals.push({ text: name, ...b.w(0, 2.66, .16), yaw: b.yaw(), w: w - .3, h: .36, fg: '#fff3d8' }); });
   const porta = (p, s, u, c = '#3c5a48') => face(b, PAL[p], s, u, .1, () => { b.box(0, 0, .03, 1.5, 2.6, .1, PAL[p].trim, { m: 'plaster', s: false }); for (const k of [-1, 1]) { b.box(k * .32, 0, .07, .6, 2.35, .06, c, { m: 'wood', s: false }); for (const y of [.15, .9, 1.65]) b.box(k * .32, y, .105, .42, .58, .02, shade(c, 1.2), { m: 'wood', s: false }); } b.sph(.08, 1.1, .13, .035, '#d8b35a', { m: 'metal' }); });
-  shop('A', 'S', 3.6, 'BAR SPORT', '#c8503c', 3.6); porta('A', 'S', -1); shop('A', 'S', -4, 'FERRAMENTA', '#3e5f8a', 2.8); shop('B', 'S', 14, 'PESCHERIA', '#3f7f8f', 3.4); porta('B', 'S', 17.4, '#7a4a32'); shop('B', 'S', 20.6, 'FIORI', '#6b8e4e', 2.8);
-  shop('C', 'N', -3.4, 'LIBRERIA', '#8c5a78', 3.2); porta('C', 'N', 0, '#7d4a33'); shop('C', 'N', 3.6, 'FORNO', '#d9a441', 3.2); porta('D', 'N', 14, '#3c5670'); shop('D', 'N', 20.3, 'DISCHI', '#33302e', 3); shop('E', 'S', -19.5, 'TRATTORIA', '#a8422f', 4); porta('E', 'S', -15, '#2f5c58'); porta('F', 'N', -17, '#4a7a62'); shop('F', 'N', -20.6, 'SARTORIA', '#7a5cff', 2.8); shop('F', 'N', -13.4, 'CARTOLERIA', '#c79a42', 2.8);
+  porta('A', 'S', -1); shop('A', 'S', -4, 'FERRAMENTA', '#3e5f8a', 2.8); porta('B', 'S', 17.4, '#7a4a32');
+  shop('C', 'N', -3.4, 'LIBRERIA', '#8c5a78', 3.2); porta('C', 'N', 0, '#7d4a33'); porta('D', 'N', 14, '#3c5670'); shop('D', 'N', 20.3, 'DISCHI', '#33302e', 3); shop('E', 'S', -19.5, 'TRATTORIA', '#a8422f', 4); porta('E', 'S', -15, '#2f5c58'); porta('F', 'N', -17, '#4a7a62'); shop('F', 'N', -20.6, 'SARTORIA', '#7a5cff', 2.8); shop('F', 'N', -13.4, 'CARTOLERIA', '#c79a42', 2.8);
   face(b, PAL.A, 'S', -1, .1, () => b.zone('casa', 0, 0, .35, { r: .8, label: 'Torna a casa dal portone' }));
+  botteghe(b);
+  for (const x of [6.2, 7.3]) for (const z of [13.6, 16.2, 18.8]) b.solids.add({ x0: x - .04, x1: x + .04, y0: 0, y1: 2.4, z0: z - .04, z1: z + .04 }); // pali dell'impalcatura
+  // pianerottolo dietro la porta di casa
+  b.at(-6.72, 2 * FH, .47, 0, () => { const c = PAL.A.c, i = '#d8c7a4'; b.box(0, -.2, 0, 1.44, .2, 1.5, c, { m: 'plaster' }).box(0, 2.5, 0, 1.44, .15, 1.5, c, { m: 'plaster' }).box(-.68, 0, 0, .08, 2.5, 1.5, c, { m: 'plaster' }); for (const s of [-1, 1]) b.box(0, 0, s * .71, 1.28, 2.5, .08, c, { m: 'plaster' }).box(0, 0, s * .664, 1.28, 2.5, .01, i, { m: 'plaster', s: false }); b.box(-.63, 0, 0, .01, 2.5, 1.3, i, { m: 'plaster', s: false }).box(0, .001, 0, 1.28, .012, 1.3, '#a8917a', { m: 'tile', s: false }).box(.1, .002, 0, .6, .024, .9, '#7a5238', { m: 'fabric', s: false }); });
+  b.solids.add({ x0: -6.1, x1: -5.75, y0: 2 * FH, y1: 2 * FH + 2.4, z0: -.1, z1: 1.05, porta: true });
   // via per risalire al balcone di casa: casse, tenda del bar, climatizzatori
   b.at(6.0, 0, 6.6, 0, () => { A.cassetta(b); b.at(0, .325, 0, 1, () => A.cassetta(b, '#a87a48')); }); b.at(6.0, 0, 7.1, 0, () => A.cassetta(b, '#c29a66')); b.at(6.05, 0, 6.0, 1, () => b.box(0, 0, 0, .6, 1.1, .8, '#5a6a70', { m: 'metal', r: .03 }));
   face(b, PAL.A, 'S', 3.6, 2.45, () => A.tenda(b, 3.6, '#c8503c', '#f3ead6', 1.25));
@@ -249,13 +299,13 @@ function piazza(b) {
   for (let i = 0; i < 3; i++) b.at(12.9 + i * .62, .1, 5.5, 0, () => { b.at(0, .3, 0, 0, () => A.cassetta(b, '#8fb8c4')); b.box(0, 0, 0, .5, .3, .34, '#6f8f9a'); b.box(0, .6, 0, .46, .02, .3, '#e8f4f6', { s: false }); for (let k = 0; k < 4; k++) b.sph(-.15 + k * .1, .635, (k % 2) * .05 - .02, .045, '#9fb4bd', { m: 'gloss', sz: 2.6, sx: .8, seg: 8 }); }); b.zone('pesce', 13.5, .5, 5.8, { r: 1.1, label: 'Ruba un pesciolino' });
   for (let i = 0; i < 6; i++) { b.cyl(19.6 + (i % 3) * .5, .1, 5.5 + (i / 3 | 0) * .4, .13, .26, '#8e9294', { rt: .17, m: 'metal' }); for (let k = 0; k < 6; k++) b.sph(19.6 + (i % 3) * .5 + Math.sin(k) * .09, .5 + (k % 3) * .05, 5.5 + (i / 3 | 0) * .4 + Math.cos(k) * .09, .06, k % 2 ? '#4d8448' : ['#e0483a', '#e0a53c', '#e76f9a'][i % 3], { seg: 7 }); } b.solid(20.1, .1, 5.7, 1.4, .4, .8);
   // parco a est
-  b.box(36, -.02, 7.5, 17, .05, 32, '#7fa056', { m: 'grass' }); b.box(36, 0, 7.5, 17, .045, 2.2, '#d9c8a2', { m: 'plaster', s: false }).box(36, 0, 7.5, 2.2, .046, 31, '#d9c8a2', { m: 'plaster', s: false }); b.cyl(36, 0, 7.5, 3.4, .05, '#d9c8a2', { m: 'plaster', seg: 32 });
+  b.box(36, -.02, 7.5, 17, .05, 32, '#7fa056', { m: 'grass' }); b.box(36, 0, 7.5, 16.98, .045, 2.2, '#d9c8a2', { m: 'plaster', s: false }).box(36, 0, 7.5, 2.2, .055, 31, '#d9c8a2', { m: 'plaster', s: false }); b.cyl(36, 0, 7.5, 3.4, .065, '#d9c8a2', { m: 'plaster', seg: 32 });
   b.cyl(36, .04, 7.5, 1.9, .42, '#d9cdb4', { m: 'plaster', seg: 28 }).cyl(36, .34, 7.5, 1.68, .13, '#6fb3c0', { m: 'gloss', seg: 28 }).cyl(36, .4, 7.5, .22, .95, '#d9cdb4', { m: 'plaster' }).cyl(36, 1.3, 7.5, .3, .18, '#d9cdb4', { rt: .75, m: 'plaster', seg: 20 }); b.solid(36, 0, 7.5, 2.6, .46, 3.7).solid(36, 0, 7.5, 3.7, .46, 2.6).solid(36, .4, 7.5, .8, 1.1, .8); b.zone('acqua', 36, .48, 9.0, { r: 1.3, label: 'Bevi dalla fontana' });
   for (const [x, z, r] of [[32.2, 7.5, 1], [39.8, 7.5, 3], [36, 3.6, 0], [36, 11.5, 2]]) b.at(x, .03, z, r, () => A.panchina(b)); b.at(31, .03, 18, 0, () => A.scatola(b, 'parco', .7, .55, .3)); b.at(41, .03, -3, 1, () => A.cassetta(b));
   for (let i = 0; i < 26; i++) { const x = 28.6 + (i * 61 % 150) / 10, z = -7.4 + (i * 97 % 300) / 10; if (Math.abs(x - 36) < 2 || Math.abs(z - 7.5) < 2 || Math.hypot(x - 36, z - 7.5) < 4) continue; b.sph(x, .1, z, .22 + (i % 3) * .1, i % 2 ? '#5f8a48' : '#6f9a50', { sy: .8, seg: 9 }); if (i % 3 === 0) b.sph(x + .1, .32, z + .1, .04, '#e0a53c', { seg: 6 }).sph(x - .08, .3, z + .14, .04, '#f2ece0', { seg: 6 }); }
   // quinte: palazzi lontani con tetti di coppi
   b.chunk = 'quinte'; const cols = ['#d9a066', '#c97b5f', '#e6cf9c', '#a9b89a', '#d8b08c', '#b9665033'.slice(0, 7), '#e9dcc0', '#c9967a']; let n = 0;
-  const q = (x0, x1, z0, z1, rot) => { n++; const h = 14.6 + (n * 7 % 5) * .9, w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, c = cols[n % 8]; b.box(cx, 0, cz, w, h, d, c, { m: 'plaster' }); b.solid(cx, h, cz, w, 9, d, { noCam: true }); b.roofs.push({ x0, x1, z0, z1, y: h + 2 });
+  const q = (x0, x1, z0, z1, rot) => { n++; if (rot === 'E' || rot === 'W') z1 -= .101; const h = 14.6 + (n * 7 % 5) * .9, w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, c = cols[n % 8]; b.box(cx, 0, cz, w, h, d, c, { m: 'plaster' }); b.solid(cx, h, cz, w, 9, d, { noCam: true }); b.roofs.push({ x0, x1, z0, z1, y: h + 2 });
     const g = new THREE.CylinderGeometry(.01, 1, 1, 4, 1); g.rotateY(Math.PI / 4); b.geo(g, cx, h + .9, cz, '#b9694a', { m: 'cotto', sx: (w + .8) * .7071, sy: 1.9, sz: (d + .8) * .7071 });
     const side = { S: [cx, z1, w, 0], N: [cx, z0, w, 2], E: [x1, cz, d, 1], W: [x0, cz, d, 3] }[rot], m = Math.floor(side[2] / 2.7); b.at(side[0], 0, side[1], side[3], () => { for (let f = 0; f < 4; f++) for (let i = 0; i < m; i++) { const u = -side[2] / 2 + side[2] * (i + .5) / m, L = (i * 5 + f * 3 + n) % 5 < 2; b.box(u, f * 3.4 + 1.2, .01, 1, 1.5, .05, '#f2e6cf', { s: false }).box(u, f * 3.4 + 1.27, .03, .84, 1.36, .04, L ? '#3a4a55' : '#26333c', { m: L ? 'winOn' : 'win', s: false }); for (const k of [-1, 1]) b.box(u + k * .74, f * 3.4 + 1.2, .05, .46, 1.5, .05, ['#2f6b57', '#7a4a32', '#3e5f8a'][n % 3], { s: false }); } }); };
   for (let x = -32; x < 44; x += 11) q(x, Math.min(x + 11, 46), -18, -9.2, 'S'); for (let x = -32; x < 44; x += 11) q(x, Math.min(x + 11, 46), 24.6, 33, 'N'); for (const z of [-9.2, 2.2, 13.4]) { q(-36, -27.4, z, z + 11.3, 'E'); q(44.8, 50, z, z + 11.3, 'W'); }
@@ -274,8 +324,8 @@ function alberi(b, scene) {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, alphaMap: leafTex(), alphaTest: .45, side: THREE.DoubleSide, roughness: .9 });
-  m.onBeforeCompile = s => { s.uniforms.uTime = ENV.uTime; s.uniforms.uSnow = ENV.uSnow; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <begin_vertex>', 'vec3 transformed=position; transformed+=vec3(sin(uTime*1.3+position.y*2.+position.x),sin(uTime*2.1+position.x*3.)*.5,cos(uTime*1.1+position.z*2.))*.035;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSnow;').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal=normalize(vNormal);').replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.94,.96,1.),uSnow*.75*smoothstep(.1,.7,(inverse(viewMatrix)*vec4(normalize(vNormal),0.)).y));'); };
+  m.onBeforeCompile = s => { s.uniforms.uTime = ENV.uTime; s.uniforms.uSnow = ENV.uSnow; s.uniforms.uVia = ENV.uVia; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <begin_vertex>', 'vec3 transformed=position; transformed+=vec3(sin(uTime*1.3+position.y*2.+position.x),sin(uTime*2.1+position.x*3.)*.5,cos(uTime*1.1+position.z*2.))*.035;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSnow, uVia;').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal=normalize(vNormal);').replace('#include <color_fragment>', '#include <color_fragment>\n' + VIA_GLSL + '\n diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.94,.96,1.),uSnow*.75*smoothstep(.1,.7,(inverse(viewMatrix)*vec4(normalize(vNormal),0.)).y));'); };
   const mesh = new THREE.Mesh(g, m); mesh.castShadow = true; mesh.receiveShadow = true; mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaMap: m.alphaMap, alphaTest: .45 }); scene.add(mesh);
 }
 export function leafTex() { return canvasTex(64, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(32, 2); g.bezierCurveTo(60, 18, 56, 46, 33, 58); g.lineTo(33, 63); g.lineTo(31, 63); g.lineTo(31, 58); g.bezierCurveTo(8, 46, 4, 18, 32, 2); g.fill(); }); }
@@ -283,7 +333,7 @@ export function leafTex() { return canvasTex(64, g => { g.fillStyle = '#000'; g.
 /* ======================= tutto insieme ======================= */
 export function costruisci(scene) {
   const b = new Builder(), win = (a, e) => ({ a, b: e, y0: .9, y1: 2.35 }), door = (a, e) => ({ a, b: e, y0: 0, y1: 2.35 });
-  palazzo(b, 'A', { S: [door(-5, -3.5), win(2.8, 4.4)], E: [win(-3, -1.6)], W: [win(-3, -1.6)], skip: [['S', 0, 4.8, 2], ['S', 0, 8, 2], ['S', 0, 11.2, 2]], inn: '#f4e6cb' });
+  palazzo(b, 'A', { S: [door(-5, -3.5), win(2.8, 4.4)], E: [win(-3, -1.6)], W: [win(-3, -1.6), { a: 0, b: .94, y0: 0, y1: 2.2, porta: true }], skip: [['S', 0, 4.8, 2], ['S', 0, 8, 2], ['S', 0, 11.2, 2], ['W', 0, 8, 1.4], ['W', 0, 4.8, .1]], inn: '#f4e6cb' });
   palazzo(b, 'B', { W: [win(-3, -1.6)], S: [door(13.6, 15.1)], skip: [['S', 16.8, 8, 2], ['S', 16.8, 11.2, 2]], inn: '#f3dccb', fc: '#a8703f' });
   palazzo(b, 'C', { N: [door(-3, -1.5)], W: [win(16.3, 17.7)], skip: [['N', .5, 11.2, 1.2], ['E', 15, 5, 9], ['E', 15, 8, 9], ['E', 15, 11, 9]], inn: '#faf5ea', fc: '#c9a878' });
   palazzo(b, 'D', { N: [door(15.8, 17.3)], skip: [['N', 19.4, 4.8, 1.2], ['N', 19.4, 8, 1.2], ['N', 19.4, 11.2, 1.2]], inn: '#565f82', fc: '#6a5a52' });
@@ -300,7 +350,7 @@ export function costruisci(scene) {
   return { b, solids: b.solids, zones: b.zones, props: b.props, lamps: b.lamps, treasures: b.treasures, cartons: b.cartons, trees: TREES, topAt: b.topAt, meshes };
 }
 
-export function dove(x, y, z) { for (const a of APT) if (x > a.x0 && x < a.x1 && z > a.z0 && z < a.z1 && y > a.y0 && y < a.y1) return a; return null; }
+export function dove(x, y, z) { for (const a of [...APT, ...BOTTEGHE]) if (x > a.x0 && x < a.x1 && z > a.z0 && z < a.z1 && y > a.y0 && y < a.y1) return a; return null; }
 export const PARTENZA = { x: -3.3, y: 2 * FH + .02, z: 3.2, yaw: Math.PI / 2 };
 // gatti del quartiere. giro: punti fra cui passeggiano, tutti alla stessa quota
 export const GATTI = [

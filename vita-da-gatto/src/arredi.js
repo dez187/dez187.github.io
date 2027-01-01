@@ -51,7 +51,7 @@ export const A = {
   },
   tv(b) {
     b.box(0, 0, 0, .3, .03, .18, '#222', { m: 'gloss' }).box(0, .03, 0, .05, .08, .04, '#222').box(0, .09, 0, 1.1, .62, .045, '#17181b', { m: 'gloss', r: .01 });
-    b.box(0, .115, .024, 1.05, .56, .005, '#355e78', { m: 'glow', s: false });
+    b.box(0, .115, .024, 1.05, .56, .012, '#355e78', { m: 'glow', s: false });
   },
   cucina(b, w = 3, color = '#7fa08f', top = '#efe8da') {
     b.box(0, .08, 0, w, .78, .58, color, { m: 'wood', r: .01 }).box(0, .86, .01, w + .02, .045, .63, top, { m: 'gloss', r: .012 }).box(0, 0, -.03, w - .04, .08, .5, '#3a3a3a', { s: false });
@@ -62,11 +62,11 @@ export const A = {
   frigo(b, color = '#c9584a') { b.box(0, 0, 0, .68, 1.75, .64, color, { m: 'gloss', r: .06 }).box(0, 1.16, .325, .66, .012, .01, '#333', { s: false }).box(-.25, 1.28, .345, .03, .26, .03, '#e6e6e6', { m: 'metal', s: false }).box(-.25, .74, .345, .03, .3, .03, '#e6e6e6', { m: 'metal', s: false }); },
   lampada(b, color = '#f0d9a8') { b.cyl(0, 0, 0, .15, .03, DK).cyl(0, .03, 0, .014, 1.42, DK).cyl(0, 1.36, 0, .2, .26, color, { rt: .13, m: 'glow', open: false }).solid(0, 0, 0, .1, 1.6, .1).lamp(0, 1.4, 0, '#ffcf8f', 5); },
   plafoniera(b, h = 3.02, color = '#ffe9c4') { b.cyl(0, h - .1, 0, .2, .1, color, { m: 'glow' }).lamp(0, h - .5, 0, '#ffe0b0', 7); },
-  tappeto(b, w, d, c1, c2) { b.box(0, .001, 0, w, .012, d, c1, { m: 'fabric', s: false }).box(0, .004, 0, w - .22, .012, d - .22, c2, { m: 'fabric', s: false }).box(0, .007, 0, w - .34, .012, d - .34, c1, { m: 'fabric', s: false }); },
-  tonda(b, r, c1, c2) { b.cyl(0, .001, 0, r, .012, c1, { m: 'fabric', seg: 32 }).cyl(0, .004, 0, r * .74, .012, c2, { m: 'fabric', seg: 32 }).cyl(0, .007, 0, r * .42, .012, c1, { m: 'fabric', seg: 32 }); },
+  tappeto(b, w, d, c1, c2) { b.box(0, .001, 0, w, .01, d, c1, { m: 'fabric', s: false }).box(0, .001, 0, w - .22, .016, d - .22, c2, { m: 'fabric', s: false }).box(0, .001, 0, w - .34, .022, d - .34, c1, { m: 'fabric', s: false }); },
+  tonda(b, r, c1, c2) { b.cyl(0, .001, 0, r, .01, c1, { m: 'fabric', seg: 32 }).cyl(0, .001, 0, r * .74, .016, c2, { m: 'fabric', seg: 32 }).cyl(0, .001, 0, r * .42, .022, c1, { m: 'fabric', seg: 32 }); },
   pianta(b, h = 1.1, pot = '#c06b45') {
-    b.cyl(0, 0, 0, .15, .28, pot, { rt: .2, s: true }).cyl(0, .26, 0, .18, .02, '#4a3526');
-    for (let i = 0; i < 11; i++) { const a = i * 2.4, t = .35 + (i % 5) * .13, l = h * (.5 + (i % 4) * .15); b.geo(new THREE.SphereGeometry(.5, 8, 6), Math.sin(a) * t * .5, .28 + l * .52, Math.cos(a) * t * .5, i % 2 ? '#4f8a4a' : '#3b6e44', { rx: Math.cos(a) * t, rz: -Math.sin(a) * t, sx: .1, sy: l, sz: .16 }); }
+    b.cyl(0, 0, 0, .15, .28, pot, { rt: .2, s: true }).cyl(0, .272, 0, .17, .02, '#4a3526');
+    for (let i = 0; i < 11; i++) { const a = i * 2.4, t = .35 + (i % 5) * .13, l = h * (.5 + (i % 4) * .15); b.geo(new THREE.SphereGeometry(.5, 8, 6), Math.sin(a) * t * .5, .28 + l * .52, Math.cos(a) * t * .5, i % 2 ? '#4f8a4a' : '#3b6e44', { m: 'foglie', rx: Math.cos(a) * t, rz: -Math.sin(a) * t, sx: .1, sy: l, sz: .16 }); }
   },
   tiragraffi(b) {
     b.box(0, 0, 0, .6, .05, .5, '#cdb793', { m: 'fabric', r: .02 }).cyl(-.16, .05, 0, .05, .6, '#c9a468', { m: 'fabric', s: true }).box(-.1, .65, 0, .44, .04, .4, '#cdb793', { m: 'fabric', r: .018 }).cyl(.14, .05, 0, .05, 1.1, '#c9a468', { m: 'fabric', s: true }).box(.1, 1.15, 0, .46, .05, .42, '#cdb793', { m: 'fabric', r: .02 });
@@ -86,15 +86,15 @@ export const A = {
       b.geo(new THREE.BoxGeometry(t * .7, d * .46, d - .02), s * (w / 2 + d * .15), h - .035, 0, shade(c, 1.1), { m: 'card', rz: s * -2.2 });
       b.geo(new THREE.BoxGeometry(w - .02, d * .46, t * .7), 0, h - .035, s * (d / 2 + d * .15), shade(c, 1.06), { m: 'card', rx: s * 2.2 });
     }
-    b.box(0, .1, d / 2 + .001, .06, h - .08, .004, '#ecdcb4', { s: false });
-    if (scritta) b.box(-w * .28, .07, d / 2 + .002, .1, .012, .003, '#7c3a2a', { s: false }).box(-w * .28, .1, d / 2 + .002, .1, .035, .003, '#7c3a2a', { s: false }).box(w * .28, .07, d / 2 + .002, .07, .08, .003, '#54402a', { s: false });
+    b.box(0, .1, d / 2 + .001, .06, h - .08, .012, '#ecdcb4', { s: false });
+    if (scritta) b.box(-w * .28, .07, d / 2 + .002, .1, .012, .01, '#7c3a2a', { s: false }).box(-w * .28, .1, d / 2 + .002, .1, .035, .01, '#7c3a2a', { s: false }).box(w * .28, .07, d / 2 + .002, .07, .08, .01, '#54402a', { s: false });
     const z = b.zone('scatola', 0, .014, 0, { r: .75, label: 'Infilati nella scatola', id }); b.cartons.push(z);
   },
-  scatolaChiusa(b, w = .5, h = .4, d = .45, c = '#c2945c') { b.box(0, 0, 0, w, h, d, c, { m: 'card', r: .008 }).box(0, h - .002, 0, .06, .005, d + .004, '#ecdcb4', { s: false }).box(0, h * .6, d / 2 + .001, .06, h * .4, .004, '#ecdcb4', { s: false }).box(w * .27, h * .22, d / 2 + .002, .1, .1, .003, '#7c3a2a', { s: false }); },
+  scatolaChiusa(b, w = .5, h = .4, d = .45, c = '#c2945c') { b.box(0, 0, 0, w, h, d, c, { m: 'card', r: .008 }).box(0, h - .002, 0, .06, .008, d + .014, '#ecdcb4', { s: false }).box(w * .27, h * .22, d / 2 + .002, .1, .1, .01, '#7c3a2a', { s: false }).box(0, h * .6, d / 2 + .001, .06, h * .39, .011, '#ecdcb4', { s: false }); },
   scrivania(b, color = '#3a3d45') { A.tavolo(b, 1.6, .7, .74, color); },
   pc(b) { // postazione da gioco con luci
-    b.box(0, .74, -.16, .22, .015, .16, '#222').box(0, .75, -.18, .04, .14, .03, '#222').box(0, .86, -.17, .92, .42, .035, '#15161a', { m: 'gloss', r: .01 }).box(0, .885, -.151, .88, .37, .004, '#3a5bd0', { m: 'glow', s: false });
-    b.box(-.2, .885, -.1485, .3, .2, .003, '#d0407a', { m: 'glow', s: false }).box(.2, 1.0, -.1485, .24, .16, .003, '#37c8a8', { m: 'glow', s: false });
+    b.box(0, .74, -.16, .22, .015, .16, '#222').box(0, .75, -.18, .04, .14, .03, '#222').box(0, .86, -.17, .92, .42, .035, '#15161a', { m: 'gloss', r: .01 }).box(0, .885, -.151, .88, .37, .008, '#3a5bd0', { m: 'glow', s: false });
+    b.box(-.2, .885, -.1445, .3, .2, .008, '#d0407a', { m: 'glow', s: false }).box(.2, 1.0, -.1445, .24, .16, .008, '#37c8a8', { m: 'glow', s: false });
     b.box(.62, .74, -.08, .22, .46, .44, '#1a1b20', { m: 'gloss', r: .012 }); for (const y of [.86, 1.0, 1.1]) b.cyl(.505, y, 0, .045, .006, '#e0409a', { m: 'glow', rz: Math.PI / 2 });
     b.zone('caldo', .62, 1.2, -.08, { r: .5, label: 'Dormi sul computer caldo', q: 1.6 }); b.lamp(0, 1.3, .3, '#9a7cff', 4);
   },
@@ -102,9 +102,9 @@ export const A = {
     const P = [['#e9c46a', '#2a6f97', '#e76f51'], ['#264653', '#e9c46a', '#f4f1de'], ['#c44536', '#f2cc8f', '#3d5a80']][seed % 3];
     for (const s of [-1, 1]) b.geo(new THREE.BoxGeometry(.035, 1.7, .03), s * .2, .82, .02, W, { m: 'wood', rx: -.12, rz: s * .13 }); b.geo(new THREE.BoxGeometry(.03, 1.6, .03), 0, .78, -.28, W, { m: 'wood', rx: .22 });
     b.box(0, .62, .1, .66, .035, .08, W, { m: 'wood' }).box(0, .655, .08, .72, .82, .03, '#f7f3e8', { m: 'fabric' });
-    b.box(0, .68, .097, .64, .3, .004, P[1], { s: false }).box(0, .98, .097, .64, .44, .004, P[0], { s: false }).cyl(.12, 1.2, .1, .1, .005, P[2], { rx: Math.PI / 2, seg: 20 }).box(-.18, .98, .1, .12, .26, .004, P[2], { s: false });
+    b.box(0, .68, .097, .64, .3, .01, P[1], { s: false }).box(0, .98, .097, .64, .44, .01, P[0], { s: false }).cyl(.12, 1.2, .1, .1, .018, P[2], { rx: Math.PI / 2, seg: 20 }).box(-.18, .98, .1, .12, .26, .018, P[2], { s: false });
   },
-  quadro(b, w, h, c1, c2, c3 = '#f2e8d5') { b.box(0, 0, 0, w, h, .03, DK, { m: 'wood', s: false }).box(0, .03, .014, w - .06, h - .06, .008, c3, { s: false }).box(0, h * .2, .02, w * .6, h * .28, .006, c1, { s: false }).cyl(w * .1, h * .62, .022, h * .14, .006, c2, { rx: Math.PI / 2 }); },
+  quadro(b, w, h, c1, c2, c3 = '#f2e8d5') { b.box(0, 0, 0, w, h, .03, DK, { m: 'wood', s: false }).box(0, .03, .014, w - .06, h - .06, .016, c3, { s: false }).box(0, h * .2, .02, w * .6, h * .28, .018, c1, { s: false }).cyl(w * .1, h * .62, .024, h * .14, .022, c2, { rx: Math.PI / 2 }); },
   termosifone(b, w = .9) { for (let i = 0; i < w / .09; i++) b.box(-w / 2 + .045 + i * .09, .1, 0, .07, .5, .11, '#f0ebdf', { m: 'gloss', r: .025, s: false }); b.solid(0, .1, 0, w, .5, .12); b.zone('caldo', 0, .62, 0, { r: .5, label: 'Dormi sul termosifone', q: 1.5 }); },
   panchina(b) { for (const z of [-.14, 0, .14]) b.box(0, .42, z, 1.5, .04, .11, '#3d6b4c', { m: 'wood' }); b.box(0, .56, -.24, 1.5, .11, .035, '#3d6b4c', { m: 'wood' }).box(0, .72, -.26, 1.5, .11, .035, '#3d6b4c', { m: 'wood' }); for (const s of [-.6, .6]) b.box(s, 0, -.04, .05, .44, .42, '#2c2e30', { m: 'metal' }).box(s, .44, -.27, .05, .42, .04, '#2c2e30', { m: 'metal' }); b.zone('cuccia', 0, .47, 0, { r: .7, label: 'Pisolino sulla panchina', q: 1 }); },
   lampione(b) { b.cyl(0, 0, 0, .12, .3, '#2c3434', { m: 'metal', s: true }).cyl(0, .3, 0, .045, 3, '#2c3434', { m: 'metal' }).solid(0, 0, 0, .12, 3.3, .12).cyl(0, 3.3, 0, .1, .34, '#ffdf9e', { rt: .17, m: 'glow', seg: 6 }).cyl(0, 3.64, 0, .22, .16, '#2c3434', { rt: .03, m: 'metal', seg: 6 }).lamp(0, 3.3, 0, '#ffc878', 14, { night: true }); },

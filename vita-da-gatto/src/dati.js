@@ -6,12 +6,16 @@ export const MISSIONI = [
   { id: 'rompi', t: 'Butta giù qualcosa dal tavolo', d: 'Sali sul tavolo e dai una zampata. Guarda bene mentre cade.', s: 'rotti', n: 1 },
   { id: 'graffi', t: 'Fatti le unghie sul divano', d: 'Il tiragraffi c\u2019è. Appunto.', s: 'graffi', n: 1 },
   { id: 'pappa', t: 'Mangia i croccantini', d: 'La ciotola è in cucina, vicino alla finestra.', s: 'pasti', n: 1 },
+  { id: 'coccole', t: 'Fatti accarezzare da un umano', d: 'La tua umana torna a casa fra poco. Oppure prova con chi passa in strada.', s: 'coccole', n: 1 },
   { id: 'fuori', t: 'Vai a trovare nonna Pina', d: 'Dallo studio, esci dalla finestra a est: c\u2019è un\u2019asse di legno fino al palazzo accanto.', s: 'pina', n: 1 },
   { id: 'filo', t: 'Attraversa un filo da un capo all\u2019altro', d: 'In camera, dalla finestra a ovest parte il cavo del telefono. Piano: se corri, traballi.', s: 'fili', n: 1 },
   { id: 'laser', t: 'Acchiappa il puntino rosso', d: 'Ogni tanto compare in casa tua e nella tana dei videogiochi.', s: 'laser', n: 1 },
   { id: 'foglia', t: 'Prendi una foglia al volo', d: 'Sotto gli alberi, meglio se tira vento. Zampata o salto.', s: 'foglie', n: 1 },
   { id: 'topo', t: 'Acchiappa un topolino', d: 'Cucina, vicoli, trasloco. Avvicinati acquattato, poi balza.', s: 'topi', n: 1 },
   { id: 'uccello', t: 'Arriva addosso a un uccellino', d: 'Tetti e parco. Scappano al primo rumore.', s: 'uccelli', n: 1 },
+  { id: 'offerte', t: 'Fatti offrire da mangiare', d: 'Fornaia, barista, Pina e qualche passante: miagola o mettiti a pancia all\u2019aria davanti a loro.', s: 'offerte', n: 3 },
+  { id: 'furto', t: 'Ruba un pesce e semina il pescivendolo', d: 'Prendilo dal banco della pescheria, poi corri o arrampicati dove non arriva.', s: 'fughe', n: 1 },
+  { id: 'regalo', t: 'Porta un regalo alla tua umana', d: 'Prendi in bocca un oggetto piccolo e posalo ai suoi piedi quando è in casa.', s: 'regali', n: 1 },
   { id: 'incanto', t: 'Incantati davanti al tempo che fa', d: 'Pioggia, neve o foglie: resta fermo alla finestra o all\u2019aperto.', s: 'incanti', n: 1 },
   { id: 'amico', t: 'Fatti un amico', d: 'Strizza piano gli occhi a un gatto del quartiere e scopri che cosa vuole.', s: 'amici', n: 1 },
   { id: 'tetto', t: 'Dormi su un tetto', d: 'Dal balcone di casa si sale saltando sui climatizzatori.', s: 'dormitetto', n: 1 },
@@ -22,7 +26,7 @@ export const MISSIONI = [
   { id: 'tesori', t: 'Trova i 14 tesori', d: 'Luccicano. Finiscono tutti sul mobiletto dello studio, a casa.', s: 'tesori', n: 14 }
 ];
 const INSIEMI = ['apt', 'scatole', 'tesori', 'amici', 'missioni', 'coats'], BASE = ['rosso', 'grigio', 'nero'];
-const nuovo = () => ({ v: 1, agg: 0, iniziato: false, nome: 'Micio', body: 'atleta', coat: 'rosso', stats: {}, apt: [], scatole: [], tesori: [], amici: [], missioni: [], coats: [...BASE], bisogni: { fame: 78, energia: 85, gioco: 50 }, opz: { q: 'auto', effetti: .9, musica: .45, ambiente: .7, sens: 1, inverti: false, mirino: true, meteo: 'auto' } });
+const nuovo = () => ({ v: 1, agg: 0, iniziato: false, nome: 'Micio', body: 'atleta', coat: 'rosso', stats: {}, apt: [], scatole: [], tesori: [], amici: [], missioni: [], coats: [...BASE], bisogni: { fame: 78, energia: 85, gioco: 50 }, opz: { q: 'auto', effetti: .9, musica: .45, ambiente: .7, sens: 1, inverti: false, mirino: true, fps: false, meteo: 'auto' } });
 const KEY = 'vita-da-gatto';
 
 // accetta solo ciò che ha la forma giusta: il file può arrivare da fuori
@@ -32,7 +36,7 @@ function pulisci(o) {
   d.agg = +o.agg || 0; d.iniziato = !!o.iniziato; d.nome = str(o.nome, 18) || d.nome; if (['strada', 'atleta', 'casa'].includes(o.body)) d.body = o.body;
   for (const k of INSIEMI) if (Array.isArray(o[k])) d[k] = [...new Set([...d[k], ...o[k].map(x => str(x, 40)).filter(Boolean)])].slice(0, 80);
   d.coats = d.coats.filter(c => COATS[c]); if (COATS[o.coat] && d.coats.includes(o.coat)) d.coat = o.coat;
-  if (o.stats && typeof o.stats === 'object') for (const [k, v] of Object.entries(o.stats).slice(0, 60)) if (Number.isFinite(v)) d.stats[k.slice(0, 24)] = v;
+  if (o.stats && typeof o.stats === 'object') for (const [k, v] of Object.entries(o.stats).slice(0, 120)) if (Number.isFinite(v)) d.stats[k.slice(0, 24)] = v;
   for (const k in d.bisogni) if (Number.isFinite(o.bisogni?.[k])) d.bisogni[k] = Math.min(100, Math.max(0, o.bisogni[k]));
   for (const k in d.opz) if (typeof o.opz?.[k] === typeof d.opz[k]) d.opz[k] = o.opz[k];
   return d;

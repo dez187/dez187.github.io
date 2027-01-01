@@ -502,6 +502,9 @@ const SUONI = {
     });
     return b;
   }],
+  // — voci umane: un borbottio con le vocali vere, senza parole —
+  uomo: [0.42, 6, (sr) => parlata(sr, caso(98, 132), 1)],
+  donna: [0.42, 6, (sr) => parlata(sr, caso(185, 235), 1.16)],
   clic: [0.24, 3, (sr) => {
     const b = vuoto(sr, 0.07);
     modo(b, sr, 0, caso(1050, 1150), 0.8, 0.007);
@@ -510,6 +513,13 @@ const SUONI = {
     return b;
   }],
 };
+
+/** Qualche sillaba detta a mezza bocca: formanti umane, tono che scende alla fine. */
+function parlata(sr, tono, k) {
+  const V = [[730, 1090, 2440, 1], [530, 1840, 2480, .7], [570, 840, 2410, .6], [300, 2200, 2950, .4], [320, 870, 2240, .3]], n = 3 + (caso(3) | 0), f0 = [], forme = [], amp = [[0, 0]];
+  for (let i = 0; i < n; i++) { const a = (i + .12) / n, z = (i + .8) / n, v = scegli(V), q = tono * caso(.9, 1.22) * (1 - .14 * i / n); f0.push([a, q], [z, q * .95]); const r = [v[0] * k, v[1] * k, v[2] * k, v[3]]; forme.push([a, ...r], [z, ...r]); amp.push([a + .05 / n, caso(.7, 1)], [z, .55], [(i + .97) / n, .08]); }
+  amp.push([1, 0]); return voce(sr, { dur: n * caso(.13, .17), f0, forme, amp, vib: .004, fiato: .05 });
+}
 
 /** Verso sottile di animaletto: fischio che sale e scende, con un'armonica. */
 function verso(b, sr, t0, dur, f0, f1, f2, amp, armonica) {

@@ -75,6 +75,11 @@ h1,h2,h3{font-family:Stencil,Saira,sans-serif;font-weight:400;margin:0;line-heig
 @keyframes batte{to{transform:scale(1.12)}}
 #invito{position:absolute;left:50%;bottom:13%;transform:translateX(-50%);display:flex;align-items:center;gap:11px;background:#3a2415e0;color:var(--nastro);padding:9px 17px 9px 9px;font-weight:600;white-space:nowrap}
 kbd{font:400 1rem/1 Stencil;background:var(--nastro);color:var(--inchiostro);padding:7px 10px 5px;min-width:32px;text-align:center;display:inline-block}
+#altri{position:absolute;left:50%;bottom:calc(13% - 46px);transform:translateX(-50%);display:flex;gap:16px;white-space:nowrap;font-weight:600;font-size:.92rem;text-shadow:0 1px 4px #000c}
+#altri p{margin:0;display:flex;align-items:center;gap:7px}#altri kbd{font-size:.84rem;padding:5px 7px 3px;min-width:24px;text-shadow:none}
+#fumetti{position:absolute;inset:0}
+#fumetti p{position:absolute;left:0;top:0;margin:0;width:max-content;max-width:230px;background:#fffaf0;color:var(--inchiostro);padding:8px 13px;font-weight:600;font-size:.95rem;line-height:1.3;text-align:center;border:2px solid var(--inchiostro);will-change:transform}
+#fps{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));font-size:.84rem;font-weight:600;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000c}
 #mirino{position:absolute;inset:0;color:var(--nastro)}
 #mirino i{position:absolute;left:50%;top:37.5%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:currentColor;box-shadow:0 0 0 2px #1b0e0599}
 #mirino.vicino i{background:#ff5a46}
@@ -134,8 +139,8 @@ dialog header h2{font-size:2rem}
 #leva i{position:absolute;left:38px;top:38px;width:52px;height:52px;border-radius:50%;background:#f1e2bdcc}
 #tasti{position:absolute;right:16px;bottom:18px;width:228px;display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;gap:9px}
 #tasti button{pointer-events:auto;width:66px;height:54px;background:#3a2415aa;color:var(--nastro);border:2px solid #f1e2bd77;font-weight:650;font-size:.86rem;padding:0;border-radius:12px}
-#tasti .g{background:#b3261ecc}#tasti button.giu{background:var(--nastro);color:var(--inchiostro)}
-.touch #invito{bottom:auto;top:32%}.touch #invito kbd{display:none}.touch #invito{padding-left:17px}
+#tasti .x,#tasti.piu button[data-k]:not(.x){display:none}#tasti.piu .x{display:block}#tasti .g{background:#b3261ecc}#tasti button.giu{background:var(--nastro);color:var(--inchiostro)}
+.touch #invito{bottom:auto;top:32%}.touch #invito kbd{display:none}.touch #invito{padding-left:17px}.touch #altri{display:none}.touch #fps{right:auto;left:50%;transform:translateX(-50%)}
 .touch #bisogni{bottom:auto;top:66px;gap:7px}.touch #bisogni div{width:42px;height:42px}.touch #bisogni svg{width:20px;height:20px}
 
 @media (max-width:760px){

@@ -120,6 +120,26 @@ export class Body {
     for (let i = 0; i < n && !this.mantle; i++) this.sub(h, climb);
   }
 
+  // muso e coda sporgono dalla scatoletta: se finiscono in un ostacolo alto si scosta il corpo
+  sporge(yaw, d, r, h0, h1) {
+    const px = this.x + Math.sin(yaw) * d, pz = this.z + Math.cos(yaw) * d; let ox = 0, oz = 0;
+    this.w.query(px - r, this.y + h0, pz - r, px + r, this.y + h1, pz + r, s => {
+      if (s.wire || s.y1 <= this.y + STEP + .03) return;
+      const a = s.x0 - (px + r), b = s.x1 - (px - r), c = s.z0 - (pz + r), e = s.z1 - (pz - r), mx = -a < b ? a : b, mz = -c < e ? c : e;
+      // si esce dal lato in cui sta il corpo, non attraverso il muro
+      const fx = this.x <= s.x0 || this.x >= s.x1, fz = this.z <= s.z0 || this.z >= s.z1;
+      if (fx && (!fz || Math.abs(mx) <= Math.abs(mz))) { const v = this.x <= s.x0 ? a : b; if (Math.abs(v) > Math.abs(ox)) ox = v; }
+      else if (fz) { const v = this.z <= s.z0 ? c : e; if (Math.abs(v) > Math.abs(oz)) oz = v; }
+    });
+    if (ox) this.scosta(ox, 0); if (oz) this.scosta(0, oz); return ox || oz;
+  }
+  scosta(dx, dz) {
+    const q = .07, x = this.x + Math.max(-q, Math.min(q, dx)), z = this.z + Math.max(-q, Math.min(q, dz)), r = this.r;
+    if (this.hit(x, this.y + .001, z)) return false;
+    if (this.grounded && !this.w.query(x - r * .5, this.y - .3, z - r * .5, x + r * .5, this.y + .02, z + r * .5, () => true)) return false;
+    this.x = x; this.z = z; return true;
+  }
+
   sub(dt, climb) {
     const was = this.grounded;
     this.axis(this.vx * dt, 0, climb);
@@ -164,7 +184,8 @@ export class Body {
     }
     if (climb && !this.grounded && this.vy < 3 && rise <= this.mantleMax && rise > 0
       && !this.hit(nx + Math.sign(dx) * .06, top + .004, nz + Math.sign(dz) * .06)
-      && !this.hit(this.x, top + .004, this.z)) {
+      && !this.hit(this.x, top + .004, this.z)
+      && !this.w.query(this.x - r, this.y + this.h, this.z - r, this.x + r, top + this.h, this.z + r, s => !s.wire)) {
       this.mantle = { y: top + .003, t: 0, dx: Math.sign(dx), dz: Math.sign(dz) };
       this.vy = 0; return;
     }

@@ -321,7 +321,7 @@ export class Cat {
           vec3 transformed=position+objectNormal*uShell*fl; transformed+=vec3(0.,-.5,-.55)*uShell*uShell*fl;`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COAT_GLSL)
         .replace('#include <color_fragment>', `
-          if(uShell>0.){ float r=h31(floor(vBP*430.)); float r2=h31(floor(vBP*250.)+3.); if(mix(r,r2,.35)<uShell*.92+.04) discard; }
+          if(uShell>0.){ float px=length(fwidth(vBP)); float r=mix(h31(floor(vBP*430.)),.5,smoothstep(.45,1.2,px*430.)); float r2=mix(h31(floor(vBP*250.)+3.),.5,smoothstep(.45,1.2,px*250.)); if(mix(r,r2,.35)<uShell*.92+.04) discard; }
           diffuseColor.rgb=coat(vBP)*(uShell>0.?mix(.72,1.12,uShell):.62)*(1.-.4*uWet);`)
         .replace('#include <emissivemap_fragment>', EMIT_GLSL + `
           float rim=pow(1.-abs(dot(normalize(vViewPosition),normal)),3.); totalEmissiveRadiance+=diffuseColor.rgb*rim*.2;`);

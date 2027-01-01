@@ -42,12 +42,14 @@ const TEX = {
 const MAT = { // tipo: [texture, ruvidità, metallo]
   plaster: ['plaster', .95, 0], wood: ['wood', .6, 0], tile: ['tile', .35, 0], cotto: ['cotto', .9, 0], cobble: ['cobble', .85, 0], fabric: ['fabric', 1, 0],
   brick: ['brick', .95, 0], grass: ['grass', 1, 0], card: ['card', .95, 0], plain: [null, .7, 0], gloss: [null, .22, 0], metal: [null, .38, .6],
-  glow: [null, .6, 0], win: [null, .12, .1], winOn: [null, .12, .1]
+  foglie: [null, .7, 0], glow: [null, .6, 0], win: [null, .12, .1], winOn: [null, .12, .1]
 };
 
 export const ENV = { // uniform condivisi da tutto il mondo statico
-  uSnow: { value: 0 }, uWetW: { value: 0 }, uNight: { value: 0 }, uHgt: { value: null }, uBox: { value: new THREE.Vector4(-38, -22, 88, 60) }, uTime: { value: 0 }
+  uSnow: { value: 0 }, uWetW: { value: 0 }, uNight: { value: 0 }, uHgt: { value: null }, uBox: { value: new THREE.Vector4(-38, -22, 88, 60) }, uTime: { value: 0 }, uVia: { value: 0 }
 };
+// le foglie tra la telecamera e il gatto si diradano fino a sparire (uVia = distanza entro cui succede)
+export const VIA_GLSL = `float vd=length(vViewPosition); if(vd<uVia && smoothstep(uVia*.75,uVia,vd)<=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard;`;
 export const OPEN_GLSL = `uniform sampler2D uHgt; uniform vec4 uBox; float topAt(vec2 p){ return texture2D(uHgt,(p-uBox.xy)/uBox.zw).r; }`;
 
 function material(type) {
@@ -60,11 +62,12 @@ function material(type) {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP,vWN;').replace('#include <begin_vertex>', 'vWP=position; vWN=normal; vec3 transformed=position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWP,vWN; uniform float uSnow,uWetW,uNight,uTime,uSc; uniform sampler2D uTex; ${OPEN_GLSL}
+      varying vec3 vWP,vWN; uniform float uSnow,uWetW,uNight,uTime,uSc; uniform sampler2D uTex; ${type === 'foglie' ? 'uniform float uVia;' : ''} ${OPEN_GLSL}
       float hh(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);} float nn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+1.),f.x),f.y);}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
+        ${type === 'foglie' ? VIA_GLSL : ''}
         vec3 an=abs(vWN); float snowA=0., wetA=0.;
-        ${tx ? 'vec2 uvw=an.y>.6?vWP.xz:an.x>.6?vWP.zy:vWP.xy; diffuseColor.rgb*=texture2D(uTex,uvw*uSc).r*1.04;' : ''}
+        ${tx ? 'vec3 gX=dFdx(vWP)*uSc,gY=dFdy(vWP)*uSc; bool pY=an.y>.6,pX=an.x>.6; vec2 uvw=pY?vWP.xz:pX?vWP.zy:vWP.xy; diffuseColor.rgb*=textureGrad(uTex,uvw*uSc,pY?gX.xz:pX?gX.zy:gX.xy,pY?gY.xz:pX?gY.zy:gY.xy).r*1.04;' : ''}
         float op=smoothstep(-.35,-.15,vWP.y-topAt(vWP.xz+vWN.xz*.12));
         wetA=uWetW*op; snowA=uSnow*op*smoothstep(.45,.8,vWN.y+nn(vWP.xz*3.)*.18-.1)*smoothstep(1.-uSnow*1.3,1.15-uSnow*1.1,nn(vWP.xz*1.3)*.6+nn(vWP.xz*7.)*.4+.12);
         diffuseColor.rgb*=1.-.42*wetA; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.95,1.),snowA);`)
@@ -73,7 +76,7 @@ function material(type) {
       .replace('#include <emissivemap_fragment>', type === 'winOn' ? 'totalEmissiveRadiance=vec3(1.,.66,.3)*uNight*(.55+.5*hh(floor(vWP.xz*.7)+floor(vWP.y*.31)));'
         : type === 'glow' ? 'totalEmissiveRadiance=vColor.rgb*(.35+1.5*uNight);' : '');
   };
-  m.customProgramCacheKey = () => 'mondo-' + (tx ? 't' : 'n') + (type === 'winOn' ? 'w' : type === 'glow' ? 'g' : '');
+  m.customProgramCacheKey = () => 'mondo-' + (tx ? 't' : 'n') + (type === 'winOn' ? 'w' : type === 'glow' ? 'g' : type === 'foglie' ? 'f' : '');
   return m;
 }
 
