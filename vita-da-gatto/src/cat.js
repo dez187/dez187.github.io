@@ -40,6 +40,8 @@ export const COATS = {
   tarta:    { name: 'Tartaruga', p: 6, c: ['#2c2224', '#c0702f', '#7c4520'], eye: '#d0a030', need: { stat: 'amici', n: 3 }, how: 'Diventa amico di 3 gatti' },
   pittura:  { name: 'Tela d\u2019artista', p: 7, c: ['#f4f1ea', '#2f6fb0', '#e0483a'], eye: '#3aa59a', need: { stat: 'impronte', n: 60 }, how: 'Lascia 60 impronte di colore' },
   cartone:  { name: 'Cartone', p: 8, c: ['#c49a63', '#8a6234', '#ead7ab'], eye: '#3a2c1c', need: { stat: 'scatole', n: 8 }, how: 'Infilati in 8 scatole diverse' },
+  argento:  { name: 'Tigrato argento', p: 1, c: ['#b9bcc2', '#33363d', '#eef0f2'], eye: '#8fc35a', need: { stat: 'giornate', n: 3 }, how: 'Completa 3 giornate' },
+  cacao:    { name: 'Cacao', p: 4, c: ['#8a5a3c', '#3a2016', '#a87450'], eye: '#d9b13a', need: { stat: 'giornate', n: 7 }, how: 'Completa 7 giornate' },
   lattea:   { name: 'Via Lattea', p: 9, c: ['#1b1740', '#5b3aa0', '#2f8fc8'], eye: '#a8f0ff', need: { stat: 'tesori', n: 14 }, how: 'Trova tutti i 14 tesori' }
 };
 
@@ -441,8 +443,8 @@ export class Cat {
         if (v > .08) {
           p.rY = -.01 - .012 * run; p.nP = .05 + .07 * run; p.tB = .62 - .5 * run; p.tC = .16 - .1 * run; p.tW = .07; p.passi = 1;
         } else { p.rY = br; p.hP = .02; p.tW = .16; }
-        if (st.crouch) { p.rY -= .072 * sl; p.cP += .05; p.nP += .28; p.hP -= .3; p.tB = -.05; p.tC = .0; p.ear = -.25;
-          for (const k of ['FL', 'FR']) p[k + 'z'] += .03; if (v < .1) { p.rYaw = Math.sin(t * 11) * .07; p.tW = .35; } }
+        if (st.crouch || st.basso) { p.rY -= .072 * sl; p.cP += .05; p.nP += .28; p.hP -= .3; p.tB = -.05; p.tC = .0; p.ear = -.25;
+          for (const k of ['FL', 'FR']) p[k + 'z'] += .03; if (v < .1 && !st.basso) { p.rYaw = Math.sin(t * 11) * .07; p.tW = .35; } }
         if (st.mode === 'swipe') { const a = st.act, q = Math.sin(a * Math.PI); p.FRy = q * .17 + .02; p.FRz = -.02 + q * .17; p.FRx = (.5 - a) * .16 * q; p.cP -= .15 * q; p.hP = .2; p.nY = -.1; }
         if (st.mode === 'pounce') { p.nP = .5; }
       }

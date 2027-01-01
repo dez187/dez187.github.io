@@ -6,6 +6,8 @@ import { Cat, BODIES } from './cat.js';
 const G = 13.5, clamp = THREE.MathUtils.clamp;
 const ang = (a, b) => { let d = (b - a) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; return d; };
 
+const _p = new THREE.Vector3(), _o = { x: 0, z: 0 };
+
 export class Giocatore {
   constructor(scene, solids, ev) {
     this.cat = new Cat({ shells: 11 }); this.cat.group.scale.setScalar(1.15); scene.add(this.cat.group);
@@ -86,8 +88,19 @@ export class Giocatore {
     this.target = b.grounded && !i.blocca ? this.cerca(moving ? dir : this.yaw, i.preda) : null;
     const c = this.cat; c.group.position.set(b.x, this.visY, b.z); c.group.rotation.y = this.yaw;
     const mode = this.mode === 'pancia' ? 'sleep' : this.mode === 'struscia' || this.mode === 'soffia' ? 'stand' : this.mode !== 'stand' ? this.mode : !b.grounded && (this.coy < -.02 || b.vy > .5) ? 'air' : 'stand';
-    c.update(dt, { mode, speed: b.grounded ? Math.min(this.sp, this.vv + .05) / 1.15 : 0, vy: b.mantle ? 3 : b.vy, crouch: this.crouch || this.mode === 'soffia', turn: this.turn, lean, act: this.act });
+    // sotto un ripiano basso si cammina a testa china
+    const sx = Math.sin(this.yaw) * .2, sz = Math.cos(this.yaw) * .2, basso = b.grounded && !!this.w.query(Math.min(b.x, b.x + sx) - .06, b.y + .34, Math.min(b.z, b.z + sz) - .06, Math.max(b.x, b.x + sx) + .06, b.y + .48, Math.max(b.z, b.z + sz) + .06, s => !s.wire && s.y0 > b.y + .32);
+    c.update(dt, { basso, mode, speed: b.grounded ? Math.min(this.sp, this.vv + .05) / 1.15 : 0, vy: b.mantle ? 3 : b.vy, crouch: this.crouch || this.mode === 'soffia', turn: this.turn, lean, act: this.act });
+    this.ritrai(dt);
     this.pancia += ((this.mode === 'pancia' ? 1 : 0) - this.pancia) * (1 - Math.exp(-dt * 7)); const p = this.pancia, q = p * 2.75 + (p > .5 ? Math.sin(performance.now() / 260) * .18 : 0); c.inner.rotation.z = p > .004 ? q : 0; c.inner.position.y = p > .004 ? .2 * p : 0;
+  }
+  // dove il corpo non ha spazio per scostarsi, il gatto disegnato si tira indietro: il muso non entra nei mobili
+  ritrai(dt) {
+    const c = this.cat, b = this.b, o = this.rit || (this.rit = { x: 0, z: 0 }); let X = 0, Z = 0;
+    if (b.grounded && this.mode !== 'eat' && this.mode !== 'scratch' && this.mode !== 'pancia') {
+      c.group.updateMatrixWorld(true); _p.set(0, 0, .02); c.b.head.localToWorld(_p); b.fuori(_p.x, _p.y, _p.z, .05, _o); const l = Math.hypot(_o.x, _o.z), k = l > .2 ? .2 / l : 1; X = _o.x * k; Z = _o.z * k;
+    }
+    const su = Math.hypot(X, Z) > Math.hypot(o.x, o.z), q = 1 - Math.exp(-dt * (su ? 45 : 9)); o.x += (X - o.x) * q; o.z += (Z - o.z) * q; c.group.position.x += o.x; c.group.position.z += o.z;
   }
   sulFilo(dt, s, moving, dir, i) {
     const b = this.b, w = s.wire, al = w.alongX, k = Math.min(1, dt * 10); if (!this.filo || this.filo.w !== w) { if (this.filo) this.fineFilo(); this.filo = { w, a: 1e9, z: -1e9 }; this.segno = Math.random() < .5 ? 1 : -1; this.ev('filo'); }

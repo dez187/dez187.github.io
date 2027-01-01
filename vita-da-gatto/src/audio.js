@@ -625,6 +625,15 @@ const ANELLI = {
     });
     return b;
   },
+  // Aspirapolvere: motorino che ronza, aria che soffia, spazzoline che battono
+  robot: (sr) => {
+    const n = 2 * sr | 0, r = rumoreDi(n), a = new Filtro(sr, 900, 0.7), c = new Filtro(sr, 2600, 1.4);
+    return ciclico(n, (i) => {
+      const t = i / sr; a.passa(r[i]); c.passa(r[i]);
+      const motore = Math.sin(DUE_PI * 118 * t) * 0.3 + Math.sin(DUE_PI * 236 * t + 0.4) * 0.2 + Math.sin(DUE_PI * 708 * t) * 0.07;
+      return (motore + a.banda * 0.5 + c.banda * 0.16) * (1 + 0.1 * Math.sin(DUE_PI * 9 * t));
+    });
+  },
   pioggia: (sr) => {
     const n = (4.3 * sr) | 0, r = rumoreDi(n);
     const a = new Filtro(sr, 1500, 0.6), c = new Filtro(sr, 6500, 0.6);
@@ -684,7 +693,7 @@ const ANELLI = {
     return b;
   },
 };
-const LIV_ANELLI = { fusa: 0.6, graffi: 0.5, dondolio: 0.3, pioggia: 0.42, vento: 0.42, neve: 0.12, brusio: 0.16, grilli: 0.15 };
+const LIV_ANELLI = { fusa: 0.6, graffi: 0.5, dondolio: 0.3, robot: 0.34, pioggia: 0.42, vento: 0.42, neve: 0.12, brusio: 0.16, grilli: 0.15 };
 
 // ═══════════════════════════════ STRUMENTI MUSICALI ══════════════════════════
 // Pochi campioni di base: le altre note si ottengono cambiando la velocità.
@@ -899,7 +908,7 @@ function costruisci() {
 // Record fissi: nessuna allocazione nei fotogrammi in cui il valore non cambia.
 const cont = {};
 for (const [nome, tau, bus, sorgenti] of [
-  ['fusa', 0.25, 'effettiIn', 1], ['graffi', 0.05, 'effettiIn', 1], ['dondolio', 0.2, 'effettiIn', 1],
+  ['fusa', 0.25, 'effettiIn', 1], ['graffi', 0.05, 'effettiIn', 1], ['dondolio', 0.2, 'effettiIn', 1], ['robot', 0.15, 'effettiIn', 1],
   ['pioggia', 0.8, 'fuori', 2], ['vento', 0.9, 'fuori', 2], ['neve', 1, 'fuori', 1], ['brusio', 1.5, 'fuori', 1], ['grilli', 1.2, 'fuori', 1],
 ]) cont[nome] = { nome, tau, bus, sorgenti, pubblico: bus === 'effettiIn', v: 0, messo: 0, vivo: null, spentoA: 0 };
 

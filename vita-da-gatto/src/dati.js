@@ -1,5 +1,6 @@
 // Progressi: missioni, sblocchi, salvataggio locale e fusione con quello online.
 import { COATS } from './cat.js';
+import { vuoto, pulisciGiorno, controlla } from './giorni.js';
 
 export const MISSIONI = [
   { id: 'scatola', t: 'Infilati in una scatola', d: 'Ce n\u2019è una in salotto. Il gioco accanto è costato di più, ma a te che importa.', s: 'scatole', n: 1 },
@@ -16,6 +17,8 @@ export const MISSIONI = [
   { id: 'offerte', t: 'Fatti offrire da mangiare', d: 'Fornaia, barista, Pina e qualche passante: miagola o mettiti a pancia all\u2019aria davanti a loro.', s: 'offerte', n: 3 },
   { id: 'furto', t: 'Ruba un pesce e semina il pescivendolo', d: 'Prendilo dal banco della pescheria, poi corri o arrampicati dove non arriva.', s: 'fughe', n: 1 },
   { id: 'regalo', t: 'Porta un regalo alla tua umana', d: 'Prendi in bocca un oggetto piccolo e posalo ai suoi piedi quando è in casa.', s: 'regali', n: 1 },
+  { id: 'robot', t: 'Cavalca l\u2019aspirapolvere', d: 'La base è in salotto, accanto al divano. Accendilo, salta su e resta in sella.', s: 'giri', n: 1 },
+  { id: 'giornata', t: 'Completa una giornata', d: 'Soddisfa le tre richieste del giorno prima dell\u2019alba. Le trovi nel diario.', s: 'giornate', n: 1 },
   { id: 'incanto', t: 'Incantati davanti al tempo che fa', d: 'Pioggia, neve o foglie: resta fermo alla finestra o all\u2019aperto.', s: 'incanti', n: 1 },
   { id: 'amico', t: 'Fatti un amico', d: 'Strizza piano gli occhi a un gatto del quartiere e scopri che cosa vuole.', s: 'amici', n: 1 },
   { id: 'tetto', t: 'Dormi su un tetto', d: 'Dal balcone di casa si sale saltando sui climatizzatori.', s: 'dormitetto', n: 1 },
@@ -26,7 +29,7 @@ export const MISSIONI = [
   { id: 'tesori', t: 'Trova i 14 tesori', d: 'Luccicano. Finiscono tutti sul mobiletto dello studio, a casa.', s: 'tesori', n: 14 }
 ];
 const INSIEMI = ['apt', 'scatole', 'tesori', 'amici', 'missioni', 'coats'], BASE = ['rosso', 'grigio', 'nero'];
-const nuovo = () => ({ v: 1, agg: 0, iniziato: false, nome: 'Micio', body: 'atleta', coat: 'rosso', stats: {}, apt: [], scatole: [], tesori: [], amici: [], missioni: [], coats: [...BASE], bisogni: { fame: 78, energia: 85, gioco: 50 }, opz: { q: 'auto', effetti: .9, musica: .45, ambiente: .7, sens: 1, inverti: false, mirino: true, fps: false, meteo: 'auto' } });
+const nuovo = () => ({ v: 1, agg: 0, iniziato: false, nome: 'Micio', body: 'atleta', coat: 'rosso', stats: {}, apt: [], scatole: [], tesori: [], amici: [], missioni: [], coats: [...BASE], bisogni: { fame: 78, energia: 85, gioco: 50 }, giorno: vuoto(), opz: { q: 'auto', effetti: .9, musica: .45, ambiente: .7, sens: 1, inverti: false, mirino: true, fps: false, meteo: 'auto' } });
 const KEY = 'vita-da-gatto';
 
 // accetta solo ciò che ha la forma giusta: il file può arrivare da fuori
@@ -38,12 +41,13 @@ function pulisci(o) {
   d.coats = d.coats.filter(c => COATS[c]); if (COATS[o.coat] && d.coats.includes(o.coat)) d.coat = o.coat;
   if (o.stats && typeof o.stats === 'object') for (const [k, v] of Object.entries(o.stats).slice(0, 120)) if (Number.isFinite(v)) d.stats[k.slice(0, 24)] = v;
   for (const k in d.bisogni) if (Number.isFinite(o.bisogni?.[k])) d.bisogni[k] = Math.min(100, Math.max(0, o.bisogni[k]));
+  d.giorno = pulisciGiorno(o.giorno);
   for (const k in d.opz) if (typeof o.opz?.[k] === typeof d.opz[k]) d.opz[k] = o.opz[k];
   return d;
 }
 
 export const dati = {
-  s: nuovo(), suSblocco: () => {}, suMissione: () => {},
+  s: nuovo(), suSblocco: () => {}, suMissione: () => {}, suRichiesta: () => {},
   leggi() { try { this.s = pulisci(JSON.parse(localStorage.getItem(KEY))); } catch { this.s = nuovo(); } this.conta(); return this.s; },
   scrivi() { this.s.agg = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(this.s)); } catch { /* memoria piena o navigazione privata */ } },
   // unisce due salvataggi senza perdere nulla
@@ -51,7 +55,7 @@ export const dati = {
     const a = this.s, b = pulisci(altro), r = b.agg > a.agg ? { ...b } : { ...a };
     for (const k of INSIEMI) r[k] = [...new Set([...a[k], ...b[k]])];
     r.stats = { ...a.stats }; for (const k in b.stats) r.stats[k] = Math.max(r.stats[k] || 0, b.stats[k]);
-    r.iniziato = a.iniziato || b.iniziato; r.opz = a.opz; this.s = r; this.conta(); this.scrivi();
+    r.iniziato = a.iniziato || b.iniziato; r.opz = a.opz; r.giorno = a.giorno.n >= b.giorno.n ? a.giorno : b.giorno; this.s = r; this.conta(); this.scrivi();
   },
   azzera() { const o = this.s.opz; this.s = nuovo(); this.s.opz = o; this.scrivi(); },
   esporta() { return btoa(unescape(encodeURIComponent(JSON.stringify(this.s)))); },
@@ -61,6 +65,7 @@ export const dati = {
   metti(k, id) { if (this.s[k].includes(id)) return false; this.s[k].push(id); this.conta(); this.verifica(); return true; },
   n(k) { return this.s.stats[k] || 0; },
   verifica() {
+    for (const r of controlla(this.s)) { const tutte = this.s.giorno.ric.every(k => k.ok); this.s.stats.richieste = this.n('richieste') + 1; if (tutte) this.s.stats.giornate = this.n('giornate') + 1; this.suRichiesta(r, tutte); }
     for (const m of MISSIONI) if (!this.s.missioni.includes(m.id) && this.n(m.s) >= m.n) { this.s.missioni.push(m.id); this.suMissione(m); }
     for (const [id, c] of Object.entries(COATS)) if (c.need && !this.s.coats.includes(id) && this.n(c.need.stat) >= c.need.n) { this.s.coats.push(id); this.suSblocco(id, c); }
   },

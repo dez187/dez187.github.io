@@ -20,6 +20,14 @@ export class Solids {
     return s;
   }
 
+  // sposta un solido già presente (serve solo a chi si muove: pochi e piccoli)
+  muovi(s, x0, x1, z0, z1) {
+    const f = v => Math.floor(v / CELL), stesse = f(s.x0) === f(x0) && f(s.x1) === f(x1) && f(s.z0) === f(z0) && f(s.z1) === f(z1);
+    if (!stesse) for (let i = f(s.x0); i <= f(s.x1); i++) for (let j = f(s.z0); j <= f(s.z1); j++) { const c = this.grid.get(key(i, j)), k = c ? c.indexOf(s) : -1; if (k >= 0) c.splice(k, 1); }
+    s.x0 = x0; s.x1 = x1; s.z0 = z0; s.z1 = z1;
+    if (!stesse) for (let i = f(x0); i <= f(x1); i++) for (let j = f(z0); j <= f(z1); j++) { const k = key(i, j); let c = this.grid.get(k); if (!c) this.grid.set(k, c = []); c.push(s); }
+  }
+
   // Chiama fn per ogni solido che tocca il volume; se fn ritorna true si ferma.
   query(x0, y0, z0, x1, y1, z1, fn) {
     const st = ++this.stamp;
@@ -133,8 +141,22 @@ export class Body {
     });
     if (ox) this.scosta(ox, 0); if (oz) this.scosta(0, oz); return ox || oz;
   }
+  // quanto va spostata una pallina (il muso) per uscire dagli ostacoli, sempre verso il lato dove sta il corpo
+  fuori(px, py, pz, r, out) {
+    out.x = out.z = 0;
+    for (let k = 0; k < 2; k++) {
+      const X = px + out.x, Z = pz + out.z; let v = 0, asse = 0;
+      this.w.query(X - r, py - r, Z - r, X + r, py + r, Z + r, s => {
+        if (s.wire) return; const fx = this.x <= s.x0 || this.x >= s.x1, fz = this.z <= s.z0 || this.z >= s.z1; if (!fx && !fz) return;
+        const a = this.x <= s.x0 ? s.x0 - X - r : s.x1 - X + r, b = this.z <= s.z0 ? s.z0 - Z - r : s.z1 - Z + r, suX = fx && (!fz || Math.abs(a) <= Math.abs(b)), d = suX ? a : b;
+        if (Math.abs(d) > Math.abs(v)) { v = d; asse = suX ? 0 : 1; }
+      });
+      if (!v) break; if (asse) out.z += v; else out.x += v;
+    }
+    return out;
+  }
   scosta(dx, dz) {
-    const q = .07, x = this.x + Math.max(-q, Math.min(q, dx)), z = this.z + Math.max(-q, Math.min(q, dz)), r = this.r;
+    const q = .1, x = this.x + Math.max(-q, Math.min(q, dx)), z = this.z + Math.max(-q, Math.min(q, dz)), r = this.r;
     if (this.hit(x, this.y + .001, z)) return false;
     if (this.grounded && !this.w.query(x - r * .5, this.y - .3, z - r * .5, x + r * .5, this.y + .02, z + r * .5, () => true)) return false;
     this.x = x; this.z = z; return true;

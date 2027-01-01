@@ -83,9 +83,9 @@ function posa(h, t) {
 
 /* ======================= percorsi ======================= */
 export class Nav {
-  constructor(w, x0, x1, z0, z1, y, c = .2, r = .21) {
+  constructor(w, x0, x1, z0, z1, y, c = .2, r = .21, h0 = .27, h1 = 1.6) {
     Object.assign(this, { w, x0, z0, y, c }); const W = this.W = Math.ceil((x1 - x0) / c), H = this.H = Math.ceil((z1 - z0) / c), n = W * H; this.ok = new Uint8Array(n); this.g = new Float32Array(n); this.da = new Int32Array(n); this.st = new Int32Array(n); this.giro = 0;
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = x0 + (i + .5) * c, z = z0 + (j + .5) * c; this.ok[j * W + i] = w.query(x - r, y + .27, z - r, x + r, y + 1.6, z + r, s => !s.wire && !s.porta) ? 0 : 1; }
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = x0 + (i + .5) * c, z = z0 + (j + .5) * c; this.ok[j * W + i] = w.query(x - r, y + h0, z - r, x + r, y + h1, z + r, s => !s.wire && !s.porta) ? 0 : 1; }
   }
   cella(x, z) { const i = Math.floor((x - this.x0) / this.c), j = Math.floor((z - this.z0) / this.c); return i < 0 || j < 0 || i >= this.W || j >= this.H ? -1 : j * this.W + i; }
   libera(x, z) { const k = this.cella(x, z); return k >= 0 && !!this.ok[k]; }
@@ -124,7 +124,7 @@ const DOLCI = ['Ma che bel micio!', 'Ps ps ps! Vieni qui!', 'Ciao, palla di pelo
 
 export class Umani {
   constructor(scene, M, ev) {
-    this.scene = scene; this.M = M; this.w = M.solids; this.ev = ev; this.list = []; this.t = 0; this.cibi = [];
+    this.scene = scene; this.M = M; this.w = M.solids; this.ev = ev; this.list = []; this.t = 0; this.cibi = []; this.mem = () => 0; this.nome = () => 'Micio';
     this.nS = new Nav(this.w, -26.4, 43.8, 1.9, 15.1, 0); this.nC = new Nav(this.w, -7.3, 5.7, -4.7, 4.7, 2 * FH, .15, .2);
     const u = (id, tipo, nome, x, y, z, yaw, o = {}) => { const c = corpo(ASPETTI[id]); scene.add(c.gr); const h = { id, tipo, nome, x, y, z, yaw, v: 0, vel: 1.25, fase: rnd(0, 6), s: rnd(0, 9), coda: [], int: null, posa: 'fermo', cur: Z(), cool: 0, pt: 0, c, voce: ASPETTI[id].donna ? 'donna' : 'uomo', nav: this.nS, on: true, ...o }; c.m.name = 'umano-' + id; this.list.push(h); return h; };
     this.pesce = u('pesce', 'negozio', 'Il pescivendolo', 13.9, .11, 2.55, 0, { posti: [[13.5, 2.5, 0, 'lavora'], [13.9, 2.5, 0, 'braccia'], [15.1, 5.9, -1.2, 'braccia'], [13.5, 2.5, 3.14, 'lavora']], frasi: ['Pesce fresco! Freschissimo!', 'Alici, sgombri, orate!', 'E tu che guardi?'], vel: 1.3 });
@@ -149,11 +149,19 @@ export class Umani {
   dice(h, t, s = 2.6) { h.parla = t; h.pt2 = s; if (t) this.ev('dice', h, t); }
   prossimo(h) {
     if (h.tipo === 'fisso') return { posa: h.fissa, t: rnd(8, 16), yaw: h.yaw, fine: () => this.chiacchiera(h) };
-    if (h.tipo === 'negozio') { h.n = ((h.n ?? -1) + 1 + (Math.random() < .3 ? 1 : 0)) % h.posti.length; const p = h.posti[h.n]; return { a: [p[0], p[1]], yaw: p[2], posa: p[3], t: rnd(9, 18), inizio: () => Math.random() < .5 && this.chiacchiera(h) }; }
+    if (h.tipo === 'negozio') { h.n = ((h.n ?? -1) + 1 + (Math.random() < .3 ? 1 : 0)) % h.posti.length; if (h === this.pesce && this.mem('pesce') <= -2) h.n = h.n % 2 + 1; /* chi è stato derubato non volta le spalle */ const p = h.posti[h.n]; return { a: [p[0], p[1]], yaw: p[2], posa: p[3], t: rnd(9, 18), inizio: () => Math.random() < .5 && this.chiacchiera(h) }; }
     if (h.tipo === 'passante') { if (Math.random() < .3) { const v = caso(VETRINE); return { a: [v[0] + rnd(-.5, .5), v[1]], yaw: v[2], posa: 'braccia', t: rnd(4, 8), inizio: () => Math.random() < .6 && this.dice(h, v[3]) }; } const m = caso(METE); return { a: [m[0] + rnd(-.8, .8), m[1] + rnd(-.4, .4)], t: rnd(1, 4) }; }
     return { t: 1 };
   }
-  chiacchiera(h) { if (!this.cat || h.int || Math.hypot(h.x - this.cat.x, h.z - this.cat.z) > 8 || Math.abs(h.y - this.cat.y) > 2) return; if (h.tipo !== 'passante') this.dice(h, caso(h.frasi)); }
+  chiacchiera(h) { if (!this.cat || h.int || Math.hypot(h.x - this.cat.x, h.z - this.cat.z) > 8 || Math.abs(h.y - this.cat.y) > 2) return; if (h.tipo !== 'passante') this.dice(h, this.frase(h)); }
+  // chi si ricorda del gatto lo dice
+  frase(h) {
+    const m = this.mem(h.id), n = this.nome(); if (!m || Math.random() < .35) return caso(h.frasi);
+    if (h === this.pesce && m < 0) return caso(['Ti tengo d\u2019occhio, ladro.', 'Giù le zampe dal banco.', 'Li ho contati, i pesci. Uno per uno.']); if (m < 0) return caso(['Ah. Di nuovo tu.', 'Oggi fai il bravo, sì?']);
+    return m > 1 ? caso([n + '! Il mio preferito.', 'Buongiorno, ' + n + '.', 'Ti stavo aspettando, ' + n + '.']) : caso(['Ehi, io ti conosco!', 'Di nuovo qui, micio?']);
+  }
+  // un boccone tenuto da parte per chi è diventato di casa
+  offri(h, t) { return this.interrompi(h, { guarda: !h.fissa, yaw: h.fissa ? h.yaw : undefined, posa: h.fissa ? 'siedecoccola' : 'lancia', t: 1.7, dice: t, durante: () => { if (!h.int.l && h.int.tt > .45) { h.int.l = 1; this.getta(h); } } }); }
 
   passo(h, dt) {
     const c = this.cat; let k = h.int || h.coda[0]; if (!k) { k = this.prossimo(h); h.coda.push(k); } let want = 0;
@@ -169,23 +177,23 @@ export class Umani {
 
   /* ---- il pescivendolo ---- */
   furto(cat, acquattato) {
-    const h = this.pesce, d = Math.hypot(cat.x - h.x, cat.z - h.z), a = Math.abs(ang(h.yaw, Math.atan2(cat.x - h.x, cat.z - h.z))); if (acquattato && a > 1.3 && d > .9) { this.ev('inosservato', h); return; }
+    const h = this.pesce, d = Math.hypot(cat.x - h.x, cat.z - h.z), a = Math.abs(ang(h.yaw, Math.atan2(cat.x - h.x, cat.z - h.z))); const sosp = Math.max(0, -this.mem('pesce')); if (acquattato && a > 1.3 + sosp * .25 && d > .9) { this.ev('inosservato', h); return; }
     h.caccia = { t: 0, alto: 0, rip: 0 }; this.interrompi(h, { forte: true, guarda: true, posa: 'sgrida', t: .75, dice: 'Al ladro! Ridammi quel pesce!', fine: () => this.insegui(h) }); this.ev('caccia', h);
   }
-  insegui(h) { const c = this.cat; h.int = { forte: true, a: [c.x, c.z], vel: 4.7, corsa: true, t: .05, fine: () => h.caccia && this.insegui(h) }; h.via = null; }
+  insegui(h) { const c = this.cat; h.int = { forte: true, a: [c.x, c.z], vel: 4.7 + Math.max(0, -this.mem('pesce')) * .07, corsa: true, t: .05, fine: () => h.caccia && this.insegui(h) }; h.via = null; }
   caccia(h, dt) {
     const c = this.cat, k = h.caccia, d = Math.hypot(c.x - h.x, c.z - h.z); k.t += dt; if (k.fine) return; if (c.y > h.y + 1.05 || !h.nav.libera(c.x, c.z)) k.alto += dt; else k.alto = Math.max(0, k.alto - dt * 2);
     if (d < .62 && Math.abs(c.y - h.y) < .95 && k.t > .8) { k.fine = true; h.caccia = null; h.v = 0; this.interrompi(h, { forte: true, guarda: true, posa: 'coccola', t: 1.2, dice: caso(['Preso! Questo torna sul ghiaccio.', 'Qua la sardina, delinquente.']) }); h.via = null; this.ev('preso', h); return; }
-    if (k.alto > 3 || d > 16 || k.t > 26) { h.caccia = null; h.int = null; this.interrompi(h, { guarda: true, posa: 'sgrida', t: 2, dice: caso(['Tanto torni, eh?', 'Scendi, se hai coraggio!', 'Mi costi più tu del ghiaccio.']) }); this.ev('fuga', h); return; }
+    if (k.alto > 3 + Math.max(0, -this.mem('pesce')) || d > 16 || k.t > 26) { h.caccia = null; h.int = null; this.interrompi(h, { guarda: true, posa: 'sgrida', t: 2, dice: caso(['Tanto torni, eh?', 'Scendi, se hai coraggio!', 'Mi costi più tu del ghiaccio.']) }); this.ev('fuga', h); return; }
     if (h.int?.corsa && (k.rip -= dt) < 0) { k.rip = .3; const v = h.nav.via(h.x, h.z, c.x, c.z, 14); if (v) { h.via = v; h.int.arr = false; } }
   }
 
   /* ---- l'umana di casa: entra, riordina, riempie la ciotola, cucina, si siede, dorme, esce ---- */
   rientra() {
     const h = this.casa, y = 2 * FH; Object.assign(h, { on: true, x: -6.72, z: .47, y, yaw: Math.PI / 2, v: 0, coda: [], int: null, via: null, posa: 'fermo', dentro: true, parla: null }); this.ev('chiavi', h); const q = h.coda, D = this.danni(), G = D.length;
-    q.push({ t: 1.1, yaw: Math.PI / 2, inizio: () => { this.apri = true; this.ev('porta', h); } }, { a: [-4.9, .75], t: 1.6, guarda: true, posa: 'saluta', dice: caso(['Sono a casa! Dov\u2019è il mio micio?', 'Tesoro, sono tornata!']), fine: () => { this.apri = false; this.ev('porta', h); this.ev('tornata', h); } });
+    q.push({ t: 1.1, yaw: Math.PI / 2, inizio: () => { this.apri = true; this.ev('porta', h); } }, { a: [-4.9, .75], t: 1.6, guarda: true, posa: 'saluta', dice: caso(['Sono a casa! Dov\u2019è il mio micio?', this.nome() + ', sono tornata!']), fine: () => { this.apri = false; this.ev('porta', h); this.ev('tornata', h); } });
     if (G) { q.push({ t: 2.2, guarda: true, posa: G > 2 ? 'sgrida' : 'braccia', dice: G > 6 ? 'Sono passati i ladri?!' : G > 2 ? 'Chi è stato? Non guardarmi così.' : 'Ah. Abbiamo ridecorato.', inizio: () => this.ev('sgridata', h) }); for (const o of D.slice(0, 5)) q.push({ a: [o.home.x + .35, o.home.z + .35], t: 1.5, posa: 'china', fine: () => this.ev('riordina', h, o) }); q.push({ t: .2, fine: () => this.ev('riordinaTutto', h) }); }
-    q.push({ a: [2.55, 3.55], yaw: -.6, posa: 'china', t: 2.4, dice: 'Ecco la scatoletta buona.', fine: () => this.ev('scatoletta', h) }, { a: [4.72, 3.5], yaw: Math.PI / 2, posa: 'lavora', t: 11, dice: 'E adesso qualcosa per me.' });
+    q.push({ a: [2.55, 3.55], yaw: -.6, posa: 'china', t: 2.4, inizio: () => { const m = this.mem('casa'); this.dice(h, m >= 2 ? 'Doppia scatoletta, te la sei meritata.' : m <= -2 ? 'Dopo quello che hai combinato, solo croccantini.' : 'Ecco la scatoletta buona.'); }, fine: () => this.mem('casa') > -2 && this.ev('scatoletta', h) }, { a: [4.72, 3.5], yaw: Math.PI / 2, posa: 'lavora', t: 11, dice: 'E adesso qualcosa per me.' });
     this.ora > 21.5 || this.ora < 5 ? q.push(this.letto()) : q.push(this.divano());
     q.push({ a: [-4.9, .75], t: 1.8, guarda: true, posa: 'saluta', dice: 'Torno presto. Non distruggere niente.', fine: () => { this.apri = true; this.ev('porta', h); } }, { a: [-5.25, .47], t: .6, yaw: -Math.PI / 2 }, { a: [-6.75, .47], t: .9, yaw: -Math.PI / 2, fine: () => { this.apri = false; h.on = false; h.dentro = false; h.fuori = rnd(130, 190); this.ev('uscita', h); } });
   }
@@ -198,9 +206,9 @@ export class Umani {
   rumore(tipo, p) { for (const h of this.list) { if (!h.on || h.caccia || h.steso || (h.cr || 0) > 0 || Math.abs(h.y - p.y) > 2.2 || Math.hypot(h.x - p.x, h.z - p.z) > 9 || !(h.tipo === 'casa' || h.rotto || (h.tipo === 'negozio' && Math.hypot(h.x - p.x, h.z - p.z) < 5))) continue; h.cr = 5; const t = tipo === 'graffi' ? caso(['Il divano no!', 'C\u2019è il tiragraffi!', 'Giù le unghie!']) : h.rotto ? caso(h.rotto) : h.tipo === 'casa' ? caso(['Ehi! Ti ho visto.', 'No. No. NO.', 'Anche quello?!', 'Era un regalo di mia zia.']) : 'Ehi! Chi paga?'; const sed = h.fissa || h.posa === 'siede'; this.interrompi(h, { guarda: !sed, yaw: sed ? h.yaw : undefined, posa: h.posa === 'siede' || h.fissa === 'siede' ? 'siede' : h.fissa === 'gioca' ? 'gioca' : 'sgrida', t: 2, dice: t }); this.ev('sgridata', h); } }
   // miagolio, pancia all'aria o fusa: chi può dà qualcosa da mangiare
   chiede(r = 3.6) {
-    const c = this.cat, L = this.nellaStanza(r).filter(h => !h.caccia && !h.steso && (h.cd || 0) <= 0).sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z)); const h = L.find(h => h.da) || L.find(h => h.tipo === 'casa'); if (!h) { const q = L[0]; if (q && q.frasi && !q.int) this.dice(q, q === this.pesce ? 'Il pesce si compra, non si miagola.' : caso(q.frasi)); return !!q; }
-    h.cd = 38; if (h.tipo === 'casa') { this.interrompi(h, { a: [2.55, 3.55], yaw: -.6, posa: 'china', t: 2.2, dice: 'Ho capito, ho capito. Hai fame.', fine: () => this.ev('scatoletta', h) }); return true; }
-    this.interrompi(h, { guarda: !h.fissa, yaw: h.fissa ? h.yaw : undefined, posa: h.fissa ? 'siedecoccola' : 'lancia', t: 1.7, dice: h.dice, durante: () => { if (!h.int.l && h.int.tt > .45) { h.int.l = 1; this.getta(h); } } }); return true;
+    const c = this.cat, L = this.nellaStanza(r).filter(h => !h.caccia && !h.steso && (h.cd || 0) <= 0).sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z)); const h = L.find(h => h.da) || L.find(h => h.tipo === 'casa'); if (!h) { const q = L[0]; if (q && q.frasi && !q.int) this.dice(q, q === this.pesce ? 'Il pesce si compra, non si miagola.' : this.frase(q)); return !!q; }
+    h.cd = this.mem(h.id) >= 2 ? 20 : 38; if (h.tipo === 'casa') { if (this.mem('casa') <= -2) { this.interrompi(h, { guarda: true, posa: 'braccia', t: 2, dice: 'No. Prima parliamo di quei cocci.' }); return true; } this.interrompi(h, { a: [2.55, 3.55], yaw: -.6, posa: 'china', t: 2.2, dice: 'Ho capito, ho capito. Hai fame.', fine: () => this.ev('scatoletta', h) }); return true; }
+    this.offri(h, h.dice); return true;
   }
   getta(h) { const c = this.cat, d = Math.hypot(c.x - h.x, c.z - h.z) || 1, f = { latte: ['#fbfaf4', 'il latte'], focaccia: ['#d9a04c', 'la focaccia'], biscotto: ['#b9804a', 'il biscotto'], prosciutto: ['#e58f86', 'il prosciutto'] }[h.da]; const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: f[0], roughness: .7 }); if (h.da === 'latte') { const p = new THREE.Mesh(new THREE.CylinderGeometry(.09, .06, .03, 20), new THREE.MeshStandardMaterial({ color: '#5c94b8', roughness: .3 })), l = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .004, 20), m); p.position.y = .015; l.position.y = .031; g.add(p, l); } else { const a = new THREE.Mesh(h.da === 'prosciutto' ? new THREE.BoxGeometry(.13, .012, .07) : h.da === 'biscotto' ? new THREE.CylinderGeometry(.045, .045, .018, 16) : new THREE.BoxGeometry(.11, .035, .08), m); a.position.y = .012; a.castShadow = true; g.add(a); }
     const k = Math.min(1, Math.max(0, d - .42) / d); let x = h.x + (c.x - h.x) * k, z = h.z + (c.z - h.z) * k; if (this.w.query(x - .05, c.y + .05, z - .05, x + .05, c.y + .3, z + .05, s => !s.wire)) { x = c.x; z = c.z; } const y = this.w.ground(x, c.y + .2, z, .03, 1.2).y; this.scene.add(g); this.cibi.push({ g, nome: f[1], tipo: h.da, x, y: y > -50 ? y : c.y, z, da: [h.x, h.y + .9, h.z], t: 0, vita: 50 }); }
@@ -215,7 +223,9 @@ export class Umani {
       h.cool -= dt; h.cd = (h.cd || 0) - dt; h.cr = (h.cr || 0) - dt; h.pt += dt; if (h.parla && (h.pt2 -= dt) < 0) h.parla = null; if (!h.on) { h.c.gr.visible = false; continue; }
       const d = Math.hypot(h.x - cat.x, h.z - cat.z), dy = Math.abs(h.y - cat.y); h.d = d + dy; if (h.caccia) this.caccia(h, dt);
       // i passanti gentili si fermano, si chinano e aspettano
-      if (h.tipo === 'passante' && !h.int && h.cool < 0 && d < 2.3 && dy < .7 && info.speed < 3.2) { h.cool = 30; if (h.gentile) { if (Math.random() < .75) this.interrompi(h, { guarda: true, posa: 'coccola', t: 7, attesa: true, dice: caso(h.frasi) }); } else this.interrompi(h, { guarda: true, posa: 'braccia', t: 1.6, dice: caso(h.frasi) }); }
+      if (h.tipo === 'passante' && !h.int && h.cool < 0 && d < 2.3 && dy < .7 && info.speed < 3.2) { h.cool = 30; if (h.gentile) { if (Math.random() < .75) this.interrompi(h, { guarda: true, posa: 'coccola', t: 7, attesa: true, dice: this.frase(h) }); } else this.interrompi(h, { guarda: true, posa: 'braccia', t: 1.6, dice: caso(h.frasi) }); }
+      // dopo qualche furto il pescivendolo tiene d'occhio chi si avvicina senza acquattarsi
+      if (h === this.pesce && !h.int && info.gioco && !info.acquatta && this.mem('pesce') <= -2 && d < 3.6 && dy < 1.4 && (h.occhio = (h.occhio || 0) - dt) < 0) { h.occhio = 11; this.interrompi(h, { guarda: true, posa: 'braccia', t: 3.5, dice: caso(['Ti vedo, sai?', 'Alla larga dal banco, tu.', 'Oggi no, caro mio.']) }); this.ev('occhio', h); }
       this.passo(h, dt); h.fase += dt * h.v * 6.2832 / (3.36 * (h.c.gr.scale.x) * Math.sin(Math.min(.24 + h.v * .17, .8)) + .001);
       const vis = h.d < 46 && (!info.frusto || d < 3 || info.frusto.intersectsSphere(_s.set(_v.set(h.x, h.y + .9, h.z), 1.3))) && !(h.nav !== this.nS && h.tipo !== 'passante' && dy > 7); h.c.gr.visible = vis; if (!vis) continue; h.c.m.castShadow = h.d < 20;
       const p = posa(h, this.t), c = h.cur, k = 1 - Math.exp(-dt * (h.v > .12 ? 18 : 8)), b = h.c.ossa; for (const n in p) c[n] += (p[n] - c[n]) * k;
