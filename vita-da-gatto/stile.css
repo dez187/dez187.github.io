@@ -75,6 +75,16 @@ h1,h2,h3{font-family:Stencil,Saira,sans-serif;font-weight:400;margin:0;line-heig
 @keyframes batte{to{transform:scale(1.12)}}
 #invito{position:absolute;left:50%;bottom:13%;transform:translateX(-50%);display:flex;align-items:center;gap:11px;background:#3a2415e0;color:var(--nastro);padding:9px 17px 9px 9px;font-weight:600;white-space:nowrap}
 kbd{font:400 1rem/1 Stencil;background:var(--nastro);color:var(--inchiostro);padding:7px 10px 5px;min-width:32px;text-align:center;display:inline-block}
+#mirino{position:absolute;inset:0;color:var(--nastro)}
+#mirino i{position:absolute;left:50%;top:37.5%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:currentColor;box-shadow:0 0 0 2px #1b0e0599}
+#mirino.vicino i{background:#ff5a46}
+#presa{position:absolute;left:0;top:0;opacity:0;transition:opacity .12s;filter:drop-shadow(0 0 1.5px #1b0e05) drop-shadow(0 1px 2px #1b0e0599)}
+#mirino.su #presa{opacity:1}
+#presa svg{position:absolute;left:-24px;top:-24px;width:48px;height:48px;overflow:visible}
+#presa path{fill:none;stroke:currentColor;stroke-width:3.5}
+#mirino.vicino path{stroke:#ff5a46}
+#presa p{position:absolute;left:32px;top:0;transform:translateY(-50%);margin:0;white-space:nowrap;line-height:1.15}
+#presa b{display:block;font:400 1.05rem/1.1 Stencil}#presa span{font-size:.84rem;font-weight:600}
 #equilibrio{position:absolute;left:50%;bottom:22%;width:170px;height:7px;margin-left:-85px;background:#3a2415aa}
 #equilibrio i{position:absolute;top:-5px;width:5px;height:17px;background:var(--nastro);left:50%;margin-left:-2px}
 #pensiero{position:absolute;left:0;top:0;max-width:230px;background:var(--nastro);color:var(--inchiostro);padding:8px 13px;font-weight:600;font-size:.95rem;line-height:1.3;border-radius:15px 15px 15px 2px;will-change:transform}

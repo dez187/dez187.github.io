@@ -22,7 +22,7 @@ export const MISSIONI = [
   { id: 'tesori', t: 'Trova i 14 tesori', d: 'Luccicano. Finiscono tutti sul mobiletto dello studio, a casa.', s: 'tesori', n: 14 }
 ];
 const INSIEMI = ['apt', 'scatole', 'tesori', 'amici', 'missioni', 'coats'], BASE = ['rosso', 'grigio', 'nero'];
-const nuovo = () => ({ v: 1, agg: 0, iniziato: false, nome: 'Micio', body: 'atleta', coat: 'rosso', stats: {}, apt: [], scatole: [], tesori: [], amici: [], missioni: [], coats: [...BASE], bisogni: { fame: 78, energia: 85, gioco: 50 }, opz: { q: 'auto', effetti: .9, musica: .45, ambiente: .7, sens: 1, inverti: false, meteo: 'auto' } });
+const nuovo = () => ({ v: 1, agg: 0, iniziato: false, nome: 'Micio', body: 'atleta', coat: 'rosso', stats: {}, apt: [], scatole: [], tesori: [], amici: [], missioni: [], coats: [...BASE], bisogni: { fame: 78, energia: 85, gioco: 50 }, opz: { q: 'auto', effetti: .9, musica: .45, ambiente: .7, sens: 1, inverti: false, mirino: true, meteo: 'auto' } });
 const KEY = 'vita-da-gatto';
 
 // accetta solo ciò che ha la forma giusta: il file può arrivare da fuori

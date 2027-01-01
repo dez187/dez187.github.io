@@ -70,9 +70,13 @@ export class Oggetti {
 
   impronta(x, y, z, yaw, c) { _m.makeRotationY(yaw).setPosition(x, y + .006, z); this.pr.setMatrixAt(this.pk, _m); this.pr.setColorAt(this.pk, _c.set(c)); this.pk = (this.pk + 1) % this.PN; this.pr.instanceMatrix.needsUpdate = true; this.pr.instanceColor.needsUpdate = true; }
 
-  colpisci(p, yaw, forza) { // zampata: trova l'oggetto davanti al muso
-    const fx = Math.sin(yaw), fz = Math.cos(yaw); let best = null, bd = .75;
-    for (const o of this.list) { if (o.broken) continue; const dx = o.x - p.x, dz = o.z - p.z, dy = o.y - p.y; if (dy < -.35 || dy > .6) continue; const d = Math.hypot(dx, dz) - o.t.r; if (d < bd && (dx * fx + dz * fz > -.02 || d < .1)) { bd = d; best = o; } }
+  aPortata(o, p) { const dy = o.y - p.y; return !o.broken && dy >= -.35 && dy <= .6 && Math.hypot(o.x - p.x, o.z - p.z) - o.t.r < .75; }
+  davanti(p, yaw) { // l'oggetto più vicino davanti al muso
+    const fx = Math.sin(yaw), fz = Math.cos(yaw); let best = null, bd = .75; for (const o of this.list) { if (o.broken) continue; const dx = o.x - p.x, dz = o.z - p.z, dy = o.y - p.y; if (dy < -.35 || dy > .6) continue; const d = Math.hypot(dx, dz) - o.t.r; if (d < bd && (dx * fx + dz * fz > -.02 || d < .1)) { bd = d; best = o; } }
+    return best;
+  }
+  colpisci(p, yaw, forza, scelto) { // zampata: l'oggetto mirato, altrimenti quello davanti
+    const fx = Math.sin(yaw), fz = Math.cos(yaw), best = scelto && this.aPortata(scelto, p) ? scelto : this.davanti(p, yaw);
     if (!best) return null; const b = best.t.ball; this.impulso(best, fx, fz, (b ? 2.4 : 1.5) * forza, b ? 1.4 : .5); return best;
   }
 
