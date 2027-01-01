@@ -6,21 +6,21 @@ export const BODIES = {
   strada: {
     name: 'Randagio', tag: 'Secco, furbo, nato sui tetti',
     shape: { leg: 1.05, g: .8, chest: .86, belly: 0, neck: .85, head: .97, cheek: .0, tail: .8, wide: .88, fur: .6 },
-    stats: { speed: 3.5, run: 6.0, jump: 1.42, balance: 1.9, push: .8, stealth: 1.7, hunger: .65, tire: 1.0, sleep: 1, scratch: 1 },
+    stats: { speed: 2.5, run: 6.0, jump: 1.42, balance: 1.9, push: .8, stealth: 1.7, hunger: .65, tire: 1.0, sleep: 1, scratch: 1 },
     perks: ['Equilibrio perfetto sui fili', 'Topi e uccellini lo sentono tardi', 'Gli basta poco cibo'],
     bars: { Salto: 3, Scatto: 3, Equilibrio: 5, Silenzio: 5, Stazza: 1 }
   },
   atleta: {
     name: 'Atletico', tag: 'Tutto molle e muscoli',
     shape: { leg: 1.12, g: .93, chest: 1.06, belly: 0, neck: 1, head: 1, cheek: .25, tail: 1, wide: 1, fur: .7 },
-    stats: { speed: 3.9, run: 7.4, jump: 1.85, balance: 1.2, push: 1.2, stealth: 1.0, hunger: 1.35, tire: .8, sleep: 1, scratch: 1.2 },
+    stats: { speed: 2.7, run: 7.4, jump: 1.85, balance: 1.2, push: 1.2, stealth: 1.0, hunger: 1.35, tire: .8, sleep: 1, scratch: 1.2 },
     perks: ['Salta più in alto di tutti', 'Scatto velocissimo', 'Ha fame più spesso'],
     bars: { Salto: 5, Scatto: 5, Equilibrio: 3, Silenzio: 3, Stazza: 3 }
   },
   casa: {
     name: 'Di casa', tag: 'Morbido, ben nutrito, irresistibile',
     shape: { leg: .88, g: 1.3, chest: 1.16, belly: 1, neck: 1.25, head: 1.08, cheek: 1, tail: 1.45, wide: 1.25, fur: 1.25 },
-    stats: { speed: 3.0, run: 5.0, jump: 1.25, balance: .75, push: 2.4, stealth: .8, hunger: 1.0, tire: .9, sleep: 2, scratch: 2 },
+    stats: { speed: 2.2, run: 5.0, jump: 1.25, balance: .75, push: 2.4, stealth: .8, hunger: 1.0, tire: .9, sleep: 2, scratch: 2 },
     perks: ['Butta giù anche gli oggetti pesanti', 'Dormendo recupera il doppio', 'Unghie devastanti sul divano'],
     bars: { Salto: 2, Scatto: 2, Equilibrio: 2, Silenzio: 2, Stazza: 5 }
   }
@@ -439,20 +439,7 @@ export class Cat {
       default: {
         const run = THREE.MathUtils.smoothstep(v, 3.9, 5.2);
         if (v > .08) {
-          const A = Math.min(.03 + v * .024, .125) * sl, duty = .62 - .26 * run;
-          this.phase = (this.phase + dt * v * duty / (2 * A)) % 1;
-          const ft = (k, o) => {
-            const f = (this.phase + o) % 1;
-            if (f < duty) { p[k + 'z'] += A * (1 - 2 * f / duty); }
-            else { const q = (f - duty) / (1 - duty); p[k + 'z'] += -A + 2 * A * (q * q * (3 - 2 * q)); p[k + 'y'] += Math.sin(q * Math.PI) * (.032 + .05 * run); }
-          };
-          const O = run > .5 ? { RL: 0, RR: .12, FL: .5, FR: .62 } : { RL: 0, FL: .22, RR: .5, FR: .72 };
-          for (const k in O) ft(k, O[k]);
-          const w = this.phase * Math.PI * 2;
-          p.rY = -.012 + Math.sin(w * (run > .5 ? 1 : 2)) * (.004 + .018 * run) - .015 * run;
-          p.rYaw = Math.sin(w) * .05 * (1 - run); p.sY = -Math.sin(w) * .07 * (1 - run); p.rR = Math.cos(w) * .03 * (1 - run);
-          p.sP = Math.sin(w + .8) * .26 * run; p.cP = -Math.sin(w + .4) * .2 * run; p.rP = -Math.sin(w + .8) * .1 * run;
-          p.nP = .12 * run - p.cP * .5; p.hP = Math.sin(w * 2) * .03; p.tB = .62 - .5 * run; p.tC = .16 - .1 * run; p.tW = .1;
+          p.rY = -.01 - .012 * run; p.nP = .05 + .07 * run; p.tB = .62 - .5 * run; p.tC = .16 - .1 * run; p.tW = .07; p.passi = 1;
         } else { p.rY = br; p.hP = .02; p.tW = .16; }
         if (st.crouch) { p.rY -= .072 * sl; p.cP += .05; p.nP += .28; p.hP -= .3; p.tB = -.05; p.tC = .0; p.ear = -.25;
           for (const k of ['FL', 'FR']) p[k + 'z'] += .03; if (v < .1) { p.rYaw = Math.sin(t * 11) * .07; p.tW = .35; } }
@@ -465,12 +452,39 @@ export class Cat {
     return p;
   }
 
+  // passo, trotto e galoppo: si sommano alla posa senza filtri, così la zampa a terra non scivola
+  andatura(dt, v, on) {
+    const G = this.G || (this.G = {}), ss = THREE.MathUtils.smoothstep, mix = THREE.MathUtils.lerp, PI2 = Math.PI * 2, sl = this.s.leg;
+    this.gw = (this.gw || 0) + ((on ? 1 : 0) - (this.gw || 0)) * (1 - Math.exp(-dt * (on ? 12 : 9))); if (on) this.gv = this.gw < .1 ? v : (this.gv || 0) + (v - (this.gv || 0)) * (1 - Math.exp(-dt * 12));
+    const s = this.gv || 0, T = ss(s, .9, 2.1), R = ss(s, 3.5, 4.8), W = 1 - T;
+    const A0 = mix(mix(Math.min(.05 + s * .035, .09), .126, T), .17, R) * sl, duty0 = mix(mix(.66, .45, T), .25, R), H = mix(mix(.026, .042, T), .066, R);
+    if (on) this.phase = (this.phase + dt * s * duty0 / (2 * A0)) % 1;
+    const O = { RL: 0, RR: mix(.5, .13, R), FL: mix(mix(.25, .46, T), .5, R), FR: mix(mix(.75, .96, T), .63, R) }, on2 = f => PI2 * (this.phase + f);
+    for (const k in O) {
+      const f = (this.phase + O[k]) % 1, rear = k[0] === 'R', ac = rear ? 1 : mix(.95, .78, T), A = A0 * ac, duty = duty0 * ac; let z, y = 0, piega = 0, psi = 0, su = 0;
+      if (f < duty) { const q = f / duty; z = A * (1 - 2 * q); psi = mix(-.1, .34, q * q); su = Math.sin(q * Math.PI); }
+      else {
+        const q = (f - duty) / (1 - duty), q2 = q * q, q3 = q2 * q, m = -2 * A * (1 - duty) / duty * .8; // parte e arriva con la velocità del terreno
+        z = A * (4 * q3 - 6 * q2 + 1) * -1 + m * (2 * q3 - 3 * q2 + q); y = Math.sin(Math.PI * Math.pow(q, .8)) * H * (rear ? .8 : 1); piega = Math.sin(Math.PI * Math.pow(q, .7)) * (1 - q * .5); psi = mix(.34, -.1, ss(q, .25, 1)) + piega * .25;
+      }
+      G[k + 'z'] = z + (rear ? 0 : .012); G[k + 'y'] = y; G[k + 'c'] = piega; G[k + 'p'] = psi; G[k + 's'] = su; G[k + 'a'] = z / A;
+    }
+    // corpo: bacino e spalle girano con le zampe, il peso passa da un lato all'altro
+    const mid = duty0 / 2, bob = Math.cos(2 * on2(-mid)), F = Math.cos(on2(0) - .15), av = Math.cos(on2(O.FL)), di = Math.cos(on2(0)), q = 1 - R;
+    G.rY = -.012 * T * q - bob * mix(.003, .0075, T) * q - Math.cos(on2(-.38)) * .02 * R; G.rYaw = -di * mix(.075, .05, T) * q; G.rR = Math.cos(on2(-mid)) * mix(.05, .025, T) * q;
+    const sp = -av * mix(.06, .04, T) * q - G.rYaw; G.sY = sp * .5; G.cY = sp * .5; G.rP = -F * .12 * R + bob * .008 * q; G.sP = F * .3 * R; G.cP = -F * .2 * R;
+    G.nY = av * mix(.05, .035, T) * q; G.nP = F * .08 * R + Math.cos(2 * on2(-mid) + .9) * mix(.03, .012, T) * q; G.hP = -G.nP * .6; G.T = T; G.R = R; return G;
+  }
+
   update(dt, st) {
     this.t += dt; this.u.uT.value = this.t; this.u.uWet.value = this.wet;
     const p = this.pose(st, dt), b = this.b;
-    if (!this.cur) this.cur = p;
-    const c = this.cur, gait = (st.speed || 0) > .08, k1 = 1 - Math.exp(-dt * 11), k2 = 1 - Math.exp(-dt * (gait || st.mode === 'scratch' || st.mode === 'swipe' ? 34 : 12));
-    for (const k in p) c[k] += (p[k] - c[k]) * (/^[FR][LR][xyz]$/.test(k) ? k2 : k1);
+    if (!this.cur) { this.cur = { ...p }; delete this.cur.passi; }
+    const gait = !!p.passi; delete p.passi; const cu = this.cur, k1 = 1 - Math.exp(-dt * 11), k2 = 1 - Math.exp(-dt * (gait || st.mode === 'scratch' || st.mode === 'swipe' ? 34 : 12));
+    for (const k in p) cu[k] += (p[k] - cu[k]) * (/^[FR][LR][xyz]$/.test(k) ? k2 : k1);
+    const G = this.andatura(dt, st.speed || 0, gait), gw = this.gw, c = this.fin || (this.fin = {}); for (const k in p) c[k] = cu[k] + (G[k] || 0) * gw;
+    // anche e scapole scorrono: la spalla che porta il peso sporge, quella che avanza scivola in avanti
+    const B = (n, k) => b[n].position.set(this.rest[n].x, this.rest[n].y + G[k + 's'] * .011 * (1 - G.R) * gw, this.rest[n].z + G[k + 'a'] * .03 * gw); B('shL', 'FL'); B('shR', 'FR');
 
     // sguardo
     let ly = 0, lp = 0;
@@ -486,14 +500,14 @@ export class Cat {
     b.spine.rotation.set(c.sP, c.sY, 0); b.chest.rotation.set(c.cP, c.cY, 0);
     b.neck.rotation.set(c.nP + this.lp * .4, c.nY + this.ly * .45, 0); b.head.rotation.set(c.hP + this.lp * .6, c.hY + this.ly * .55, c.hR);
     const tw = Math.sin(this.t * 1.7) * c.tW;
-    for (let i = 0; i < 6; i++) b['tail' + i].rotation.set(i ? c.tC * (i < 3 ? 1 : 1.6) : c.tB, c.tY * (i ? 1 : .5) + Math.sin(this.t * 2.1 - i * .75) * c.tW * .8 + (i ? 0 : tw * .5), i ? 0 : c.tR);
+    for (let i = 0; i < 6; i++) b['tail' + i].rotation.set(i ? c.tC * (i < 3 ? 1 : 1.6) : c.tB, c.tY * (i ? 1 : .5) + Math.sin(this.t * 2.1 - i * .75) * c.tW * .8 + Math.sin(this.phase * 6.2832 - i * .7) * .075 * gw * (1 - G.R) + (i ? 0 : tw * .5), i ? 0 : c.tR);
     const fl = Math.sin(this.t * 1.3) > .985 ? .3 : 0;
     b.earL.rotation.set(-c.ear, 0, -Math.abs(c.ear) * .6 - fl); b.earR.rotation.set(-c.ear, 0, Math.abs(c.ear) * .6 + fl);
 
     b.hips.updateMatrix(); b.spine.updateMatrix(); b.chest.updateMatrix();
     _mc.copy(b.hips.matrix).multiply(b.spine.matrix).multiply(b.chest.matrix).invert(); _mh.copy(b.hips.matrix).invert();
     this.ik('FL', 'sh', 'el', 'pw', 'L', _mc, c.rP + c.sP + c.cP, 0); this.ik('FR', 'sh', 'el', 'pw', 'R', _mc, c.rP + c.sP + c.cP, 0);
-    this.ik('RL', 'hp', 'kn', 'hk', 'L', _mh, c.rP, c.psi); this.ik('RR', 'hp', 'kn', 'hk', 'R', _mh, c.rP, c.psi);
+    this.ik('RL', 'hp', 'kn', 'hk', 'L', _mh, c.rP, c.psi + G.RLp * gw); this.ik('RR', 'hp', 'kn', 'hk', 'R', _mh, c.rP, c.psi + G.RRp * gw);
 
     // occhi
     this.blink -= dt; if (this.blink < -.14) this.blink = 1.5 + Math.random() * 4.5;
@@ -504,12 +518,12 @@ export class Cat {
   }
 
   ik(leg, a, m, e, side, inv, pitch, psi) {
-    const g = this.legs[leg], j = this.j, c = this.cur, rear = leg[0] === 'R';
+    const g = this.legs[leg], j = this.j, c = this.fin, rear = leg[0] === 'R';
     const end = j[(rear ? 'ft' : 'pw') + side];
     _v.set(end[0] + c[leg + 'x'], end[1] + c[leg + 'y'], end[2] + c[leg + 'z']);
     if (rear) { const h = j['hk' + side], oy = h[1] - end[1], oz = h[2] - end[2], cs = Math.cos(psi), sn = Math.sin(psi); _v.y += oy * cs - oz * sn; _v.z += oy * sn + oz * cs; }
     _v.applyMatrix4(inv);
-    const S = this.rest[a + side], dy = _v.y - S.y, dz = _v.z - S.z;
+    const S = this.b[a + side].position, dy = _v.y - S.y, dz = _v.z - S.z;
     const d = THREE.MathUtils.clamp(Math.hypot(dy, dz), Math.abs(g.a - g.b) + .004, g.a + g.b - .0005);
     const al = Math.acos(THREE.MathUtils.clamp((g.a * g.a + d * d - g.b * g.b) / (2 * g.a * d), -1, 1));
     const ft = Math.atan2(dz, dy), fu = ft + g.k * al;
@@ -519,7 +533,7 @@ export class Cat {
     const zx = THREE.MathUtils.clamp(Math.atan2(_v.x - S.x - restX, d), -.7, .7);
     const A = this.b[a + side], M = this.b[m + side], E = this.b[e + side];
     A.rotation.set(t1, 0, zx); M.rotation.set(t2, 0, 0);
-    E.rotation.set(wrap(psi - pitch - t1 - t2) * (rear ? 1 : .8), 0, 0);
+    E.rotation.set(wrap(psi - pitch - t1 - t2) * (rear ? 1 : .8) + this.G[leg + 'c'] * this.gw * (rear ? .35 : 1.1), 0, 0);
   }
 
   worldHead(out) { return this.b.head.getWorldPosition(out); }

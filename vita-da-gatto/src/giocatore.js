@@ -81,7 +81,7 @@ export class Giocatore {
     // confini del quartiere
     b.x = clamp(b.x, -27, 44.4); b.z = clamp(b.z, -8.9, 24.3); if (b.y < -3) this.metti(b.x, .5, b.z, this.yaw);
     this.visY += b.y - this.visY > 1 || b.y - this.visY < -1 ? b.y - this.visY : (b.y - this.visY) * (1 - Math.exp(-dt * (b.grounded ? 22 : 60)));
-    if (b.grounded && this.sp > .3) { this.stepAcc += this.sp * dt; if (this.stepAcc > (this.sp > 4 ? .62 : .24)) { this.stepAcc = 0; this.ev('passo', b.ground); } }
+    if (b.grounded && this.sp > .3) { const m = this.cat.phase < .5 ? 0 : 1; if (m !== this.stepAcc) { this.stepAcc = m; if (!m || this.sp < 4) this.ev('passo', b.ground); } } // il rumore segue le zampe
     if (this.filo) lean = Math.sin(performance.now() / 130) * this.bal * .5 + this.segno * this.bal * .35; if (this.mode === 'struscia') lean = Math.sin(performance.now() / 210) * .3;
     this.target = b.grounded && !i.blocca ? this.cerca(moving ? dir : this.yaw, i.preda) : null;
     const c = this.cat; c.group.position.set(b.x, this.visY, b.z); c.group.rotation.y = this.yaw;
