@@ -331,7 +331,7 @@ export class Cat {
     this.shellN = shells; this.t = Math.random() * 9; this.phase = 0; this.blink = 2; this.cur = null;
     this.look = null; this.wet = 0; this.pupil = .4; this.eyeOpen = 1; this.ear = 0;
     this.u = { uC1: { value: new THREE.Color() }, uC2: { value: new THREE.Color() }, uC3: { value: new THREE.Color() }, uPat: { value: 0 },
-      uWet: { value: 0 }, uT: { value: 0 }, uHead: { value: new THREE.Vector3() }, uEye: { value: new THREE.Vector3() }, uHS: { value: 1 }, uTorso: { value: .23 }, uLen: { value: .01 } };
+      uWet: { value: 0 }, uT: { value: 0 }, uHead: { value: new THREE.Vector3() }, uEye: { value: new THREE.Vector3() }, uHS: { value: 1 }, uTorso: { value: .23 }, uLen: { value: .01 }, uPuff: { value: 0 } };
     this.eyeMat = new THREE.MeshStandardMaterial({ roughness: .12, emissiveIntensity: .35 });
     this.setBody(body); this.setCoat(coat);
   }
@@ -341,9 +341,9 @@ export class Cat {
     const U = this.u, sh = { value: shell };
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, U, { uShell: sh });
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBP; varying float vInn; attribute float inn; uniform float uShell,uLen,uWet; uniform vec3 uHead;')
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBP; varying float vInn; attribute float inn; uniform float uShell,uLen,uWet,uPuff; uniform vec3 uHead;')
         .replace('#include <begin_vertex>', `vBP=position; vInn=inn; float fl=uLen*(1.-.55*uWet)*mix(1.,.17,smoothstep(uHead.z-.016,uHead.z+.03,position.z))*(position.y>uHead.y+.036?.3:1.)*mix(.3,1.,smoothstep(.02,.12,position.y))*(position.z<-.24?1.5:1.)*(1.-.75*inn);
-          vec3 transformed=position+objectNormal*uShell*fl; transformed+=vec3(0.,-.5,-.55)*uShell*uShell*fl;`);
+          float gonfia=uPuff*(1.-smoothstep(-.3,-.225,position.z)); fl*=1.+gonfia*.8+uPuff*.7*step(.5,objectNormal.y); vec3 transformed=position+objectNormal*(uShell*fl+gonfia*.013); transformed+=vec3(0.,-.5,-.55)*uShell*uShell*fl;`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COAT_GLSL)
         .replace('#include <color_fragment>', `
           if(uShell>0.){ float px=length(fwidth(vBP)); float r=mix(h31(floor(vBP*430.)),.5,smoothstep(.45,1.2,px*430.)); float r2=mix(h31(floor(vBP*250.)+3.),.5,smoothstep(.45,1.2,px*250.)); if(mix(r,r2,.35)<uShell*.92+.04) discard; }
@@ -478,9 +478,41 @@ export class Cat {
         if (st.mode === 'pounce') { p.nP = .5; }
       }
     }
-    if (st.turn) { p.sY += st.turn * .22; p.cY += st.turn * .2; p.nY += st.turn * .25; p.tY -= st.turn * .12; }
+    if (st.turn) { p.sY += st.turn * .22; p.cY += st.turn * .2; p.nY += st.turn * .25; p.tY -= st.turn * .03; }
     if (st.lean) { p.rR += st.lean; p.tY += st.lean * .6; p.tB = .8; }
     return p;
+  }
+
+  // il mondo bussa: un suono da ascoltare, uno spavento, il contraccolpo di un atterraggio
+  ascolta(x, y, z, t = 1.2) { this.suono = { x, y, z, t }; }
+  spavento(t = 1.4) { this.paura = Math.max(this.paura || 0, t); }
+  impatto(v) { const m = this.molle; if (!m || v < .8) return; v = Math.min(v, 11); m.vf -= v * .17; m.dopo = .045; m.colpo = v * .135; }
+
+  // molle: il peso scende sulle zampe, la coda arriva in ritardo, le orecchie cercano il rumore
+  inerzia(dt, st, c, gw, R) {
+    const m = this.molle || (this.molle = { f: 0, vf: 0, r: 0, vr: 0, dopo: 0, colpo: 0, aria: 9, yaw: null, sp: 0, acc: 0, w: 0, x: Array(6).fill(0), vx: Array(6).fill(0), y: Array(6).fill(0), vy: Array(6).fill(0), fr: 3, eL: 0, eR: 0, tL: 2, tR: 4, pu: 0 });
+    const sl = this.s.leg, aria = st.mode === 'air', carica = st.carica || 0, yaw = this.group.rotation.y, clamp = THREE.MathUtils.clamp, giu = st.mode === 'sleep' || st.mode === 'loaf'; if (dt <= 0) return m;
+    // stacco: le zampe dietro restano un attimo indietro, tese
+    if (aria && !m.era && (st.vy || 0) > 1.5) { m.aria = 0; m.vr = .75; m.vf = .5; } m.era = aria; m.aria += dt;
+    let d = m.yaw === null ? 0 : wrap(yaw - m.yaw); m.yaw = yaw; if (Math.abs(d) > 1) d = 0; m.w += (clamp(d / dt, -9, 9) - m.w) * Math.min(1, dt * 20);
+    const sp = st.speed || 0, a = clamp((sp - m.sp) / dt, -25, 25); m.sp = sp; m.acc += (a - m.acc) * Math.min(1, dt * 12); const vy = aria ? clamp(st.vy || 0, -9, 6) : 0;
+    if ((m.fr -= dt) < 0) { m.fr = 3 + Math.random() * 7; if (!giu) { const s = Math.random() < .5 ? 5 : -5; m.vy[3] += s * .5; m.vy[4] += s; m.vy[5] += s * 1.3; } } // ogni tanto uno scatto della punta
+    const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n, K = carica ? 620 : 210, D = carica ? 46 : 16;
+    for (let i = 0; i < n; i++) {
+      if (m.dopo > 0 && (m.dopo -= h) <= 0) { m.vr -= m.colpo; m.colpo = 0; }
+      m.vf += ((-.034 * sl * carica - m.f) * K - m.vf * D) * h; m.vr += ((-.064 * sl * carica - m.r) * K - m.vr * D) * h; m.f += m.vf * h; m.r += m.vr * h;
+      const L = -.085 * sl; if (m.f < L) { m.f = L; m.vf = Math.max(0, m.vf); } if (m.r < L) { m.r = L; m.vr = Math.max(0, m.vr); }
+      for (let k = 0; k < 6; k++) { const q = 125 - k * 14, z = .8 * Math.sqrt(q); m.vy[k] += ((-.024 * m.w - m.y[k]) * q - m.vy[k] * z) * h; m.vx[k] += ((-.017 * vy - .002 * m.acc - m.x[k]) * q - m.vx[k] * z) * h; m.y[k] += m.vy[k] * h; m.x[k] += m.vx[k] * h; }
+    }
+    if (this.mascella) return m; // il cane ha orecchie e umore suoi
+    const pitch = Math.atan2(m.r - m.f, .33), s = Math.max(0, 1 - m.aria / .17) * (aria ? 1 : 0); c.rY += m.r; c.rP += pitch; c.nP += -pitch * .5 - m.f * 1.4; c.hP -= pitch * .35; for (const k of ['RL', 'RR']) { c[k + 'y'] -= .06 * sl * s; c[k + 'z'] -= .075 * sl * s; }
+    // spavento: schiena a gobba, coda dritta e gonfia
+    this.paura = Math.max(0, (this.paura || 0) - dt); const pv = Math.min(1, this.paura / .5); m.pu += (pv - m.pu) * (1 - Math.exp(-dt * (pv > m.pu ? 16 : 1.9))); this.u.uPuff.value = m.pu < .005 ? 0 : m.pu;
+    if (m.pu > .005) { const g = m.pu * (giu || st.mode === 'sit' ? 0 : 1), ferma = g * (aria || R * gw > .5 || st.mode && !['stand', 'fermo', 'cammina'].includes(st.mode) ? 0 : 1 - Math.min(1, sp / 2.5)); c.tB += (1.02 - c.tB) * g * (1 - .6 * R * gw); c.tC += (.03 - c.tC) * g; c.rP -= .28 * ferma; c.sP += .5 * ferma; c.cP += .06 * ferma; c.nP -= .12 * ferma; c.rY += .008 * ferma; }
+    // orecchie: verso il suono, ognuna per conto suo
+    let L = 0, Rr = 0; const o = this.suono; if (o) { o.t -= dt; if (o.t <= 0) this.suono = null; else { const q = this.group.worldToLocal(_v.set(o.x, o.y, o.z)), y = wrap(Math.atan2(q.x, q.z) - c.rYaw - c.sY - c.cY - c.nY - c.hY - (this.ly || 0)), v = st.mode === 'sleep' ? .55 : 1; L = clamp(y < -2.2 ? 1 : y, -.35, 1) * v; Rr = clamp(y > 2.2 ? -1 : y, -1, .35) * v; } }
+    const ke = 1 - Math.exp(-dt * 15); m.eL += (L - m.eL) * ke; m.eR += (Rr - m.eR) * ke;
+    for (const k of ['tL', 'tR']) if ((m[k] -= dt) < -.13) m[k] = 2 + Math.random() * 7; return m;
   }
 
   // passo, trotto e galoppo: si sommano alla posa senza filtri, così la zampa a terra non scivola
@@ -517,6 +549,8 @@ export class Cat {
     // anche e scapole scorrono: la spalla che porta il peso sporge, quella che avanza scivola in avanti
     const B = (n, k) => b[n].position.set(this.rest[n].x, this.rest[n].y + G[k + 's'] * .011 * (1 - G.R) * gw, this.rest[n].z + G[k + 'a'] * .03 * gw); B('shL', 'FL'); B('shR', 'FR');
 
+    const M = this.inerzia(dt, st, c, gw, G.R), tl = st.mode === 'sleep' || st.mode === 'loaf' ? 0 : 1;
+
     // sguardo
     let ly = 0, lp = 0;
     if (this.look && st.mode !== 'sleep' && st.mode !== 'eat' && st.mode !== 'groom') {
@@ -531,9 +565,9 @@ export class Cat {
     b.spine.rotation.set(c.sP, c.sY, 0); b.chest.rotation.set(c.cP, c.cY, 0);
     b.neck.rotation.set(c.nP + this.lp * .4, c.nY + this.ly * .45, 0); b.head.rotation.set(c.hP + this.lp * .6, c.hY + this.ly * .55, c.hR);
     const tw = Math.sin(this.t * 1.7) * c.tW;
-    for (let i = 0; i < 6; i++) b['tail' + i].rotation.set(i ? c.tC * (i < 3 ? 1 : 1.6) : c.tB, c.tY * (i ? 1 : .5) + Math.sin(this.t * 2.1 - i * .75) * c.tW * .8 + Math.sin(this.phase * 6.2832 - i * .7) * .075 * gw * (1 - G.R) + (i ? 0 : tw * .5), i ? 0 : c.tR);
-    const fl = Math.sin(this.t * 1.3) > .985 ? .3 : 0;
-    b.earL.rotation.set(-c.ear, 0, -Math.abs(c.ear) * .6 - fl); b.earR.rotation.set(-c.ear, 0, Math.abs(c.ear) * .6 + fl);
+    for (let i = 0; i < 6; i++) b['tail' + i].rotation.set((i ? c.tC * (i < 3 ? 1 : 1.6) : c.tB) + M.x[i] * tl, M.y[i] * tl + c.tY * (i ? 1 : .5) + Math.sin(this.t * 2.1 - i * .75) * c.tW * .8 + Math.sin(this.phase * 6.2832 - i * .7) * .075 * gw * (1 - G.R) + (i ? 0 : tw * .5), i ? 0 : c.tR);
+    const sc = t => t < 0 ? Math.sin(-t / .13 * Math.PI) * .38 : 0, fL = sc(M.tL), fR = sc(M.tR), pa = M.pu, ve = .22 * G.R * gw, ez = Math.abs(c.ear) * .6 + pa * .62 + ve * .5;
+    b.earL.rotation.set(-c.ear - pa * .42 - ve, M.eL * (1 - pa) + pa * .55 + fL * .8, -ez - fL); b.earR.rotation.set(-c.ear - pa * .42 - ve, M.eR * (1 - pa) - pa * .55 - fR * .8, ez + fR);
 
     if (this.mascella) { // coda che scodinzola, orecchie molli, bocca
       const w = this.scodi || 0, or = .1 + Math.abs(Math.sin(this.phase * 6.2832)) * (.16 + .5 * G.R) * gw + c.ear * -.3; b.tail0.rotation.x += this.coda || 0; for (let i = 0; i < 4; i++) b['tail' + i].rotation.y += Math.sin(this.t * 15 - i * .6) * .3 * w; b.hips.rotation.y += Math.sin(this.t * 15) * .05 * w;
